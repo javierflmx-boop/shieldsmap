@@ -104,7 +104,7 @@ nav span{background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:
 <script>
 var SUPA_URL='https://uysgdhjbtstuwowtkmvi.supabase.co';
 var SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5c2dkaGpidHN0dXdvd3RrbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzODgwODQsImV4cCI6MjA4OTk2NDA4NH0.THlq-dYcnO7CzHXKRk337zbGL46MDE0hlc4FcuaUYKU';
-var ADMIN='javierflmx@me.com';
+var ADMIN_ID='16fa5946-27ce-4dd9-85e5-96c80ba15f60';
 var supa=null,allReports=[],allUsers=[];
 
 var sc=document.createElement('script');
@@ -112,7 +112,7 @@ sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.j
 sc.onload=function(){
   supa=window.supabase.createClient(SUPA_URL,SUPA_KEY);
   supa.auth.getSession().then(function(r){
-    if(r.data&&r.data.session&&r.data.session.user.email===ADMIN){showPanel();loadAll();}
+    if(r.data&&r.data.session&&r.data.session.user.id===ADMIN_ID){showPanel();loadAll();}
   });
 };
 document.head.appendChild(sc);
@@ -123,12 +123,12 @@ async function handleLogin(){
   var err=document.getElementById('login-err');
   err.style.display='none';
   if(!email||!pass){err.textContent='Please fill all fields.';err.style.display='block';return;}
-  if(email!==ADMIN){err.textContent='Admin only.';err.style.display='block';return;}
   var btn=document.getElementById('login-btn');
   btn.textContent='Signing in…';btn.disabled=true;
   var r=await supa.auth.signInWithPassword({email:email,password:pass});
   btn.textContent='Sign In';btn.disabled=false;
   if(r.error){err.textContent=r.error.message;err.style.display='block';return;}
+  if(r.data.user.id!==ADMIN_ID){await supa.auth.signOut();err.textContent='Admin only.';err.style.display='block';return;}
   showPanel();loadAll();
 }
 

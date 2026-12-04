@@ -2,1059 +2,844 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ShieldsMap — Know Before You Work</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<meta name="description" content="Contractors report and check client payment problems on a map, before taking the job.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ShieldsMap">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
-  --ink:#0d0d0d;--muted:#6b6b6b;--muted2:#9a9a9a;
-  --border:#e8e8e8;--bg:#f7f8fa;--white:#fff;
-  --safe:#16a34a;--warn:#d97706;--danger:#dc2626;
-  --safe-bg:#f0fdf4;--warn-bg:#fffbeb;--danger-bg:#fef2f2;
-  --gold:#f59e0b;
+  --ink:#0d0d0d;--muted:#555;--muted2:#8a8a8a;--line:#e8e8e8;--bg:#f7f8fa;--white:#fff;
+  --red:#dc2626;--red-t:#b91c1c;--red-bg:#fef2f2;
+  --amber:#d97706;--amber-t:#b45309;--amber-bg:#fffbeb;
+  --green:#16a34a;--green-t:#15803d;--green-bg:#f0fdf4;
+  --tab-h:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 }
-html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--white);color:var(--ink);overflow:hidden}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:#e9ece6;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+.serif{font-family:'Instrument Serif',serif;font-weight:400}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
-/* NAV */
-.nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:64px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:10px;box-shadow:0 1px 8px rgba(0,0,0,.06)}
-.nav-logo{display:flex;align-items:center;gap:8px;flex:1}
-.nav-icon{width:36px;height:36px;background:var(--ink);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px}
-.nav-title{font-family:'Instrument Serif',serif;font-size:24px;color:var(--ink)}
-.nav-title em{font-style:italic;color:var(--danger)}
-.nav-right{display:flex;gap:8px}
-
-/* MAP */
-#map{position:fixed;top:64px;left:0;right:0;bottom:90px;z-index:1}
-
-/* LEGEND */
-.legend{position:fixed;top:76px;left:12px;z-index:500;background:rgba(255,255,255,.97);border:1px solid var(--border);border-radius:10px;padding:10px 13px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.leg-row{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;padding:2px 0}
-.ldot{width:9px;height:9px;border-radius:50%}
-.ldot.r{background:var(--danger)}
-.ldot.y{background:var(--warn)}
-.ldot.g{background:var(--safe)}
-
-/* BOTTOM BAR */
-.bottom-bar{position:fixed;bottom:0;left:0;right:0;z-index:1000;height:90px;background:rgba(255,255,255,.97);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:12px;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
-.bottom-stats{display:flex;gap:12px;flex:1}
-.bstat{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
-.bstat-dot{width:10px;height:10px;border-radius:50%}
-.bstat-dot.r{background:var(--danger)}
-.bstat-dot.y{background:var(--warn)}
-.bstat-dot.g{background:var(--safe)}
-
-/* BUTTONS */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:11px 18px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .15s;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.btn-ink{background:var(--ink);color:#fff}
-.btn-ink:active{opacity:.8}
-.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--ink)}
-.btn-outline:active{background:var(--bg)}
-.btn-gold{background:var(--gold);color:#1a0800}
-.btn-safe{background:var(--safe);color:#fff}
-.btn-danger{background:var(--danger);color:#fff}
-.btn-block{width:100%}
-.btn-sm{padding:9px 16px;font-size:13px}
-
-/* SHEET */
-.sheet-bg{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.3);display:none;backdrop-filter:blur(4px)}
-.sheet-bg.open{display:block}
-.sheet{position:fixed;bottom:0;left:0;right:0;z-index:1600;background:#fff;border-radius:20px 20px 0 0;border-top:1.5px solid var(--border);padding:0 20px 36px;box-shadow:0 -6px 30px rgba(0,0,0,.12);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:85vh;overflow-y:auto}
-.sheet.open{transform:translateY(0)}
-.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:14px auto 18px}
-.sheet-close{position:absolute;top:14px;right:16px;width:28px;height:28px;border-radius:50%;background:var(--bg);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
-
-/* PIN SHEET */
-.pin-tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:3px 10px;border-radius:20px;display:inline-flex;margin-bottom:8px}
-.pin-tag.r{background:var(--danger-bg);color:var(--danger)}
-.pin-tag.y{background:var(--warn-bg);color:var(--warn)}
-.pin-tag.g{background:var(--safe-bg);color:var(--safe)}
-.pin-addr{font-family:'Instrument Serif',serif;font-size:22px;line-height:1.2;margin-bottom:4px}
-.pin-meta{font-size:12px;color:var(--muted);margin-bottom:12px}
-.pin-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
-.chip{font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:3px 9px;font-weight:600;color:var(--muted)}
-.chip.loss{background:var(--danger-bg);border-color:#fca5a5;color:var(--danger)}
-.pin-comment{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:16px;background:var(--bg);border-radius:10px;padding:12px}
-.pin-actions{display:flex;flex-direction:column;gap:8px}
-
-/* AUTH SHEET */
-.form-group{margin-bottom:12px}
-.form-label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:4px}
-.form-input{width:100%;border:1.5px solid var(--border);border-radius:9px;padding:12px 13px;font-family:'DM Sans',sans-serif;font-size:16px;color:var(--ink);outline:none;transition:border-color .15s;-webkit-appearance:none;background:#fff}
-.form-input:focus{border-color:var(--ink)}
-.form-row{display:flex;gap:10px}
-.form-row .form-group{flex:1}
-.form-error{background:var(--danger-bg);border:1px solid #fca5a5;border-radius:7px;padding:9px 12px;font-size:12px;color:var(--danger);margin-bottom:12px;display:none}
-.form-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.form-switch{text-align:center;font-size:13px;color:var(--muted);margin-top:10px}
-.form-switch a{color:var(--ink);font-weight:700;cursor:pointer}
-
-/* REPORT FORM */
-.status-pick{display:flex;gap:8px}
-.sp{flex:1;border:2px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;cursor:pointer;font-size:12px;font-weight:700;transition:all .15s;-webkit-tap-highlight-color:transparent}
-.sp.r{color:var(--danger)}.sp.r.sel{background:var(--danger-bg);border-color:var(--danger)}
-.sp.y{color:var(--warn)}.sp.y.sel{background:var(--warn-bg);border-color:var(--warn)}
-.sp.g{color:var(--safe)}.sp.g.sel{background:var(--safe-bg);border-color:var(--safe)}
-
-/* USER BAR IN NAV */
-.user-chip{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:5px 10px;font-size:11px;font-weight:700}
-.tier-dot{width:7px;height:7px;border-radius:50%}
-.tier-dot.free{background:var(--muted2)}
-.tier-dot.premium{background:var(--gold)}
-
-/* ABOUT BUTTON */
-.about-btn{position:fixed;bottom:100px;right:12px;z-index:500;background:rgba(255,255,255,.95);border:1px solid var(--border);border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);font-family:'DM Sans',sans-serif}
-.feedback-btn{position:fixed;bottom:100px;left:12px;z-index:500;background:rgba(255,255,255,.95);border:1px solid var(--border);border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);font-family:'DM Sans',sans-serif}
-
-/* REPORT BTN */
-.report-btn{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:500}
-
-/* MAP PIN STYLES */
-.mpin{width:32px;height:32px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mpin.r{background:var(--danger)}
-.mpin.y{background:var(--warn)}
-.mpin.g{background:var(--safe)}
-.pbadge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:#fff;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0 2px}
-
-/* TOAST */
-.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;border-radius:20px;padding:10px 20px;font-size:13px;font-weight:700;z-index:9999;transition:transform .3s;pointer-events:none;white-space:nowrap}
-.toast.show{transform:translateX(-50%) translateY(0)}
-
+#map{position:fixed;top:0;left:0;right:0;bottom:calc(var(--tab-h) + var(--safe-b));z-index:1;background:#e9ece6}
 .leaflet-control-zoom,.leaflet-control-attribution{display:none!important}
 
-/* PHOTO UPLOAD */
-.photo-upload-area{border:2px dashed var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);-webkit-tap-highlight-color:transparent}
-.photo-upload-area:active{border-color:var(--ink);background:#f0f0f0}
-.photo-upload-area .upload-icon{font-size:28px;margin-bottom:6px}
-.photo-upload-area p{font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
-.photo-upload-area span{font-size:11px;color:var(--muted2)}
-.photo-preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.photo-thumb{aspect-ratio:1;border-radius:8px;overflow:hidden;position:relative;background:var(--bg);border:1px solid var(--border)}
-.photo-thumb img{width:100%;height:100%;object-fit:cover}
-.photo-thumb-del{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;font-family:inherit}
+.top{position:fixed;top:calc(var(--safe-t) + 12px);left:12px;right:12px;z-index:500;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:0 6px 0 14px;height:52px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.search input{flex:1;min-width:0;border:0;outline:none;font-size:16px;font-weight:500;background:transparent}
+.icon-btn{width:40px;height:40px;border-radius:11px;border:0;background:#f2f3f5;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chips{display:flex;gap:8px;align-self:flex-start}
+.fchip{display:flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;border:0;background:#fff;font-size:13px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.fchip .d{width:9px;height:9px;border-radius:50%}
+.fchip.r{color:var(--red-t)}.fchip.r .d{background:var(--red)}
+.fchip.y{color:var(--amber-t)}.fchip.y .d{background:var(--amber)}
+.fchip.g{color:var(--green-t)}.fchip.g .d{background:var(--green)}
+.fchip.on.r{background:var(--red);color:#fff}
+.fchip.on.y{background:var(--amber-t);color:#fff}
+.fchip.on.g{background:var(--green-t);color:#fff}
+.fchip.on .d{background:rgba(255,255,255,.8)}
 
-/* PHOTO VIEWER */
-.photo-grid-view{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.photo-view-thumb{aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--bg)}
-.photo-view-thumb img{width:100%;height:100%;object-fit:cover}
-.photo-lightbox{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:20px}
-.photo-lightbox.open{display:flex}
-.photo-lightbox img{max-width:100%;max-height:90vh;border-radius:10px;object-fit:contain}
-.photo-lightbox-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;font-family:inherit}
+.near{position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h) + var(--safe-b) + 12px);z-index:500;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.14);display:flex;align-items:center;gap:12px;border:0;text-align:left}
+.near-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--bg)}
+.near-ic.r{background:var(--red-bg)}.near-ic.g{background:var(--green-bg)}
+.near-t{display:block;font-weight:700;font-size:15px}
+.near-s{display:block;font-size:13px;color:var(--muted)}
 
-/* FILTER BAR */
-.filter-bar{display:flex;gap:8px;flex:1}
-.fbar-btn{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;border:1.5px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
-.fbar-btn.active-r{background:var(--danger);border-color:var(--danger);color:#fff}
-.fbar-btn.active-y{background:var(--warn);border-color:var(--warn);color:#fff}
-.fbar-btn.active-g{background:var(--safe);border-color:var(--safe);color:#fff}
-.fbar-btn .fb-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.fbar-btn .fb-dot.r{background:var(--danger)}
-.fbar-btn .fb-dot.y{background:var(--warn)}
-.fbar-btn .fb-dot.g{background:var(--safe)}
-.fbar-btn.active-r .fb-dot,.fbar-btn.active-y .fb-dot,.fbar-btn.active-g .fb-dot{background:rgba(255,255,255,.7)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;height:calc(var(--tab-h) + var(--safe-b));padding-bottom:var(--safe-b);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
+.tab svg{stroke:var(--muted)}
+.tab.on{color:var(--ink);font-weight:800}
+.tab.on svg{stroke:var(--ink)}
+.tab-plus{width:52px;height:52px;margin-top:-26px;border-radius:16px;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.tab .tab-plus svg{stroke:#fff}
+.tab.report{color:var(--ink);font-weight:700}
+
+.view{position:fixed;top:0;left:0;right:0;bottom:calc(var(--tab-h) + var(--safe-b));z-index:1100;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding:calc(var(--safe-t) + 20px) 18px 28px}
+.view.open{display:block}
+.view.full{bottom:0;z-index:1300;background:#fff;flex-direction:column;padding:0}
+.view.full.open{display:flex}
+.view h1{font-size:34px;line-height:1.1;margin-bottom:14px}
+.label{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block}
+.list{background:#fff;border:1px solid #ececec;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:15px 16px;border:0;background:#fff;text-align:left;font-size:15px;font-weight:600;border-bottom:1px solid #f0f0f0;text-decoration:none;color:var(--ink)}
+.row:last-child{border-bottom:0}
+.row span{color:var(--muted);font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcard{background:#fff;border:1px solid #ececec;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.rcard .d{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.rcard .t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .s{font-size:13px;color:var(--muted)}
+.tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap}
+.tag.rev{color:#1d4ed8;background:#eff6ff}.tag.live{color:var(--green-t);background:var(--green-bg)}
+.banner{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.empty{text-align:center;padding:36px 10px;color:var(--muted);font-size:14px;line-height:1.5}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border:0;border-radius:14px;font-size:16px;font-weight:700;text-decoration:none}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:disabled{opacity:.5}
+.btn-out{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn+.btn{margin-top:10px}
+
+.rf-head{padding:calc(var(--safe-t) + 14px) 18px 0;display:flex;align-items:center;gap:12px}
+.prog{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.prog i{height:6px;border-radius:3px;background:#e5e7eb}
+.prog i.on{background:var(--ink)}
+.rf-n{font-size:13px;font-weight:700;color:var(--muted)}
+.rf-body{flex:1;overflow-y:auto;padding:20px 18px 10px}
+.rf-step{display:none}
+.rf-step.on{display:block}
+.rf-step h2{font-size:32px;line-height:1.1;margin-bottom:6px}
+.rf-sub{font-size:14px;color:var(--muted);margin-bottom:18px}
+.rf-foot{padding:10px 18px calc(var(--safe-b) + 16px)}
+.field{margin-bottom:14px}
+.input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 13px;font-size:16px;outline:none;background:#fff;-webkit-appearance:none}
+textarea.input{height:120px;padding:12px 13px;resize:none;line-height:1.45}
+.input:focus{border-color:var(--ink)}
+.two{display:flex;gap:10px}.two>*{flex:1;min-width:0}
+.locbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:15px;font-weight:700;padding:0 14px;margin-bottom:16px;text-align:left}
+.st{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;border-radius:16px;border:1.5px solid var(--line);background:#fff;text-align:left;margin-bottom:10px}
+.st .d{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.st b{display:block;font-size:16px}
+.st small{display:block;font-size:13px;color:var(--muted)}
+.st.r b{color:var(--red-t)}.st.r .d{background:var(--red)}.st.r.sel{border:2px solid var(--red);background:var(--red-bg)}
+.st.y b{color:var(--amber-t)}.st.y .d{background:var(--amber)}.st.y.sel{border:2px solid var(--amber);background:var(--amber-bg)}
+.st.g b{color:var(--green-t)}.st.g .d{background:var(--green)}.st.g.sel{border:2px solid var(--green);background:var(--green-bg)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600}
+.pill.sel{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.photo-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;padding:18px;border:2px dashed var(--line);border-radius:14px;background:var(--bg);font-size:14px;font-weight:700;color:var(--muted)}
+.photo-add small{font-weight:500;font-size:12px;color:var(--muted)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.thumb{aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative;background:var(--bg)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+.err{background:var(--red-bg);border:1px solid #fca5a5;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--red-t);margin-bottom:12px;display:none}
+
+.sheet-bg{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.3);display:none}
+.sheet-bg.open{display:block}
+.sheet{position:fixed;bottom:0;left:0;right:0;z-index:1600;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px calc(var(--safe-b) + 24px);box-shadow:0 -8px 30px rgba(0,0,0,.18);transform:translateY(105%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:88vh;overflow-y:auto;max-width:640px;margin:0 auto}
+.sheet.open{transform:translateY(0)}
+.handle{width:40px;height:5px;border-radius:3px;background:#ddd;margin:0 auto 12px}
+.sheet-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#f2f3f5;display:flex;align-items:center;justify-content:center}
+.sheet h2{font-size:28px;line-height:1.15;margin-bottom:4px;padding-right:40px}
+.sheet .sub{font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.45}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:5px 10px;border-radius:20px;margin-bottom:10px}
+.kicker.r{color:var(--red-t);background:var(--red-bg)}.kicker.y{color:var(--amber-t);background:var(--amber-bg)}.kicker.g{color:var(--green-t);background:var(--green-bg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--bg);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:18px;line-height:1.25;word-break:break-word}
+.stat small{font-size:12px;color:var(--muted)}
+.story{font-size:14px;line-height:1.55;color:#333;background:var(--bg);border-radius:12px;padding:12px;margin-bottom:12px;white-space:pre-wrap}
+.lock{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:4px 0 14px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pgrid button{aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--bg)}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.stars{display:flex;gap:6px;margin-bottom:14px}
+.stars button{border:0;background:none;padding:2px}
+.stars svg{width:34px;height:34px;display:block}
+
+.lightbox{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:20px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:88vh;border-radius:10px;object-fit:contain}
+.lightbox button{position:absolute;top:calc(var(--safe-t) + 14px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + var(--safe-b) + 96px);transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;border-radius:20px;padding:10px 18px;font-size:14px;font-weight:700;z-index:3000;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (min-width:700px){
+  .top{max-width:480px}
+  .near{max-width:480px;right:auto}
+  .view{padding-left:calc(50% - 300px);padding-right:calc(50% - 300px)}
+}
 </style>
 </head>
 <body>
 
-<!-- NAV -->
-<nav class="nav">
-  <div class="nav-logo">
-    <div class="nav-icon">🛡️</div>
-    <div class="nav-title">Shields<em>Map</em></div>
+<div id="map" aria-label="Map of reported zones"></div>
+
+<div class="top" id="top">
+  <form class="search" onsubmit="searchAddress(event)" role="search">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <label for="q" class="sr">Search an address</label>
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Check an address before the job">
+    <button type="button" class="icon-btn" aria-label="Center on my location" onclick="locateMe(true)">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+  </form>
+  <div class="chips">
+    <button class="fchip r" id="fc-red" onclick="filterMap('red')"><span class="d"></span><span id="c-red">0</span>&nbsp;Danger</button>
+    <button class="fchip y" id="fc-yellow" onclick="filterMap('yellow')"><span class="d"></span><span id="c-yellow">0</span>&nbsp;Caution</button>
+    <button class="fchip g" id="fc-green" onclick="filterMap('green')"><span class="d"></span><span id="c-green">0</span>&nbsp;Safe</button>
   </div>
-  <div class="nav-right" id="navRight">
-    <button class="btn btn-outline btn-sm" onclick="openSheet('sheet-login')">Sign In</button>
-    <button class="btn btn-ink btn-sm" onclick="openSheet('sheet-signup')">Join Free</button>
-  </div>
+</div>
+
+<button class="near" id="near" onclick="nearTap()">
+  <span class="near-ic" id="near-ic">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>
+  </span>
+  <span style="flex:1;min-width:0">
+    <span class="near-t" id="near-t">Loading reports…</span>
+    <span class="near-s" id="near-s">Tap a circle to see what happened there</span>
+  </span>
+</button>
+
+<nav class="tabs" aria-label="Main">
+  <button class="tab on" id="tab-map" onclick="goTab('map')">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+  <button class="tab report" id="tab-report" onclick="startReport()">
+    <span class="tab-plus"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Report</button>
+  <button class="tab" id="tab-mine" onclick="goTab('mine')">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>My reports</button>
+  <button class="tab" id="tab-profile" onclick="goTab('profile')">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
 </nav>
 
-<!-- MAP -->
-<div id="map"></div>
+<section class="view" id="view-mine">
+  <h1 class="serif">My reports</h1>
+  <div id="mine-banner"></div>
+  <div id="mine-list"></div>
+</section>
 
-<!-- LEGEND -->
-<div class="legend">
-  <div class="leg-row"><div class="ldot r"></div>Danger</div>
-  <div class="leg-row"><div class="ldot y"></div>Caution</div>
-  <div class="leg-row"><div class="ldot g"></div>Safe</div>
-</div>
+<section class="view" id="view-profile">
+  <h1 class="serif">Profile</h1>
+  <div id="profile-top" style="margin-bottom:18px"></div>
+  <span class="label">ShieldsMap</span>
+  <div class="list" id="profile-list"></div>
+  <p style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:18px">Reports reflect the personal experiences of contractor members and are reviewed before they go live. Circles show an approximate area, never the exact house.</p>
+</section>
 
-<!-- REPORT BUTTON -->
-<div class="report-btn">
-  <button class="btn btn-ink btn-sm" onclick="checkAndReport()">📍 Report</button>
-</div>
-
-<!-- ABOUT BUTTON -->
-<button class="about-btn" onclick="openSheet('sheet-about')">ℹ️ Why ShieldsMap?</button>
-<button class="feedback-btn" onclick="openSheet('sheet-feedback')">⭐ Leave Feedback</button>
-
-<!-- BOTTOM BAR -->
-<div class="bottom-bar">
-  <div class="filter-bar">
-    <button class="fbar-btn" id="fb-r" onclick="filterMap('red')">
-      <div class="fb-dot r"></div>
-      <span id="bs-r">0</span>
+<section class="view full" id="view-report" aria-label="New report">
+  <div class="rf-head">
+    <button class="icon-btn" aria-label="Back" onclick="rfBack()">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d0d0d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <button class="fbar-btn" id="fb-y" onclick="filterMap('yellow')">
-      <div class="fb-dot y"></div>
-      <span id="bs-y">0</span>
-    </button>
-    <button class="fbar-btn" id="fb-g" onclick="filterMap('green')">
-      <div class="fb-dot g"></div>
-      <span id="bs-g">0</span>
-    </button>
+    <div class="prog"><i id="p1" class="on"></i><i id="p2"></i><i id="p3"></i></div>
+    <div class="rf-n" id="rf-n">1 of 3</div>
   </div>
-  <div id="bottomAction">
-    <button class="btn btn-ink btn-sm" onclick="openSheet('sheet-signup')">🛡️ Join Free</button>
-  </div>
-</div>
+  <div class="rf-body" id="rf-body">
+    <div class="err" id="rf-err"></div>
 
-<!-- SHEET BG -->
-<div class="sheet-bg" id="sheet-bg" onclick="closeAllSheets()"></div>
-
-<!-- PIN DETAIL SHEET -->
-<div class="sheet" id="sheet-pin">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-pin')">✕</button>
-  <div id="pin-content"></div>
-</div>
-
-<!-- SIGNUP SHEET -->
-<div class="sheet" id="sheet-signup">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-signup')">✕</button>
-  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);margin-bottom:7px">Free Account</div>
-  <div style="font-family:'Instrument Serif',serif;font-size:24px;margin-bottom:4px">Create your account</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:18px">Free forever. Full access while we grow.</div>
-  <div class="form-error" id="signup-err"></div>
-  <div class="form-row">
-    <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="s-fname" placeholder="Carlos" autocomplete="given-name"></div>
-    <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="s-lname" placeholder="Mendez" autocomplete="family-name"></div>
-  </div>
-  <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="s-email" type="email" placeholder="you@email.com" autocomplete="email"></div>
-  <div class="form-group"><label class="form-label">Your Trade</label>
-    <select class="form-input" id="s-trade">
-      <option value="">Select your trade…</option>
-      <option>General Contractor</option><option>Electrician</option><option>Plumber</option>
-      <option>Landscaper</option><option>HVAC</option><option>Painter</option><option>Roofer</option><option>Other</option>
-    </select>
-  </div>
-  <div class="form-group"><label class="form-label">Password (min 6 characters)</label><input class="form-input" id="s-pass" type="password" placeholder="Create a password" autocomplete="new-password"></div>
-  <div class="form-actions">
-    <button class="btn btn-ink btn-block" id="signup-btn" onclick="handleSignup()">Create Free Account →</button>
-  </div>
-  <div class="form-switch">Already have an account? <a onclick="switchSheet('sheet-signup','sheet-login')">Sign In</a></div>
-</div>
-
-<!-- LOGIN SHEET -->
-<div class="sheet" id="sheet-login">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-login')">✕</button>
-  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);margin-bottom:7px">Welcome Back</div>
-  <div style="font-family:'Instrument Serif',serif;font-size:24px;margin-bottom:4px">Sign in</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:18px">Your community is waiting.</div>
-  <div class="form-error" id="login-err"></div>
-  <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="l-email" type="email" placeholder="you@email.com" autocomplete="email"></div>
-  <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="l-pass" type="password" placeholder="Your password" autocomplete="current-password"></div>
-  <div class="form-actions">
-    <button class="btn btn-ink btn-block" id="login-btn" onclick="handleLogin()">Sign In →</button>
-  </div>
-  <div class="form-switch">New here? <a onclick="switchSheet('sheet-login','sheet-signup')">Create a free account</a></div>
-</div>
-
-<!-- REPORT SHEET -->
-<div class="sheet" id="sheet-report">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-report')">✕</button>
-  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);margin-bottom:7px">New Report</div>
-  <div style="font-family:'Instrument Serif',serif;font-size:24px;margin-bottom:4px">Report a Property</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:18px">Admin reviews every report before it goes live.</div>
-  <div class="form-error" id="report-err"></div>
-  <div class="form-group"><label class="form-label">Street Address</label><input class="form-input" id="r-addr" placeholder="2347 Quaker CT"></div>
-  <div class="form-row">
-    <div class="form-group"><label class="form-label">City, State</label><input class="form-input" id="r-city" placeholder="Orlando, FL"></div>
-    <div class="form-group"><label class="form-label">ZIP Code</label><input class="form-input" id="r-zip" placeholder="32825" type="text" maxlength="5"></div>
-  </div>
-  <div class="form-group"><label class="form-label">Owner Name (if known)</label><input class="form-input" id="r-owner" placeholder="Optional"></div>
-  <div class="form-row">
-    <div class="form-group"><label class="form-label">Your Trade</label>
-      <select class="form-input" id="r-trade">
-        <option value="">Select…</option>
-        <option>General Contractor</option><option>Electrician</option><option>Plumber</option>
-        <option>Landscaper</option><option>HVAC</option><option>Painter</option><option>Roofer</option><option>Other</option>
-      </select>
+    <div class="rf-step on" id="step1">
+      <h2 class="serif">Where was the job?</h2>
+      <div class="rf-sub">Only the area shows on the map, never the exact house.</div>
+      <button class="locbtn" type="button" onclick="useMyLocation()">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span id="loc-label">I'm there now, use my location</span>
+      </button>
+      <div class="field"><label class="label" for="r-addr">Street address</label><input class="input" id="r-addr" autocomplete="off" placeholder="123 Main St" oninput="gpsPos=null"></div>
+      <div class="two">
+        <div class="field"><label class="label" for="r-city">City, state</label><input class="input" id="r-city" placeholder="City, FL" oninput="gpsPos=null"></div>
+        <div class="field" style="flex:.6"><label class="label" for="r-zip">ZIP</label><input class="input" id="r-zip" inputmode="numeric" maxlength="5" placeholder="00000" oninput="gpsPos=null"></div>
+      </div>
     </div>
-    <div class="form-group"><label class="form-label">Amount Lost ($)</label><input class="form-input" id="r-loss" type="number" placeholder="0"></div>
-  </div>
-  <div class="form-group"><label class="form-label">Status</label>
-    <div class="status-pick">
-      <div class="sp r" onclick="pickSt('red',this)">🚨 Danger</div>
-      <div class="sp y" onclick="pickSt('yellow',this)">⚠️ Caution</div>
-      <div class="sp g" onclick="pickSt('green',this)">✅ Safe</div>
+
+    <div class="rf-step" id="step2">
+      <div class="rf-sub" id="rf-where" style="margin-bottom:4px"></div>
+      <h2 class="serif" style="margin-bottom:16px">How did it go?</h2>
+      <button class="st r" type="button" data-st="red" onclick="pickSt('red')"><span class="d"></span><span><b>Danger</b><small>Didn't pay, or it got ugly</small></span></button>
+      <button class="st y" type="button" data-st="yellow" onclick="pickSt('yellow')"><span class="d"></span><span><b>Caution</b><small>Paid late or argued the bill</small></span></button>
+      <button class="st g" type="button" data-st="green" onclick="pickSt('green')"><span class="d"></span><span><b>Safe</b><small>Great client, paid on time</small></span></button>
+      <span class="label" style="margin-top:8px">Your trade</span>
+      <div class="pills" id="trade-pills"></div>
+      <div class="two">
+        <div class="field"><label class="label" for="r-loss">Amount lost ($)</label><input class="input" id="r-loss" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+        <div class="field"><label class="label" for="r-owner">Owner (optional)</label><input class="input" id="r-owner" placeholder="Name"></div>
+      </div>
+    </div>
+
+    <div class="rf-step" id="step3">
+      <h2 class="serif">What happened?</h2>
+      <div class="rf-sub">Stick to the facts. Every report is reviewed before it goes live.</div>
+      <div class="field"><label class="label" for="r-comment">Your story</label><textarea class="input" id="r-comment" placeholder="Describe clearly what happened…"></textarea></div>
+      <span class="label">Proof photos (optional)</span>
+      <button class="photo-add" type="button" onclick="document.getElementById('photo-input').click()">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Add photos<small>Invoices, texts, work done. Up to 5.</small>
+      </button>
+      <input type="file" id="photo-input" accept="image/*" multiple class="sr" onchange="addPhotos(this)">
+      <div class="thumbs" id="thumbs"></div>
     </div>
   </div>
-  <div class="form-group" style="margin-top:8px"><label class="form-label">What Happened</label>
-    <textarea class="form-input" id="r-comment" style="height:80px;resize:none" placeholder="Describe clearly what happened…"></textarea>
-  </div>
-  <div class="form-group" style="margin-top:8px">
-    <label class="form-label">📸 Add Photos (optional)</label>
-    <div style="border:2px dashed #e8e8e8;border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:#f7f8fa" onclick="document.getElementById('photo-input').click()">
-      <div style="font-size:32px;margin-bottom:8px">📸</div>
-      <div style="font-size:14px;font-weight:700;color:#6b6b6b;margin-bottom:4px">Tap to add photos</div>
-      <div style="font-size:12px;color:#9a9a9a">Work done, invoices, text messages — up to 5 photos</div>
-    </div>
-    <input type="file" id="photo-input" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(this)">
-    <div id="photo-preview" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
-  </div>
+  <div class="rf-foot"><button class="btn btn-ink" id="rf-next" onclick="rfNext()">Next</button></div>
+</section>
 
-  <div class="form-actions">
-    <button class="btn btn-ink btn-block" id="report-btn" onclick="handleReport()">Submit for Review →</button>
-  </div>
+<div class="sheet-bg" id="sheet-bg" onclick="closeSheets()"></div>
+
+<div class="sheet" id="sheet-zone" role="dialog" aria-modal="true" aria-label="Zone details">
+  <div class="handle"></div>
+  <button class="sheet-x" aria-label="Close" onclick="closeSheets()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="zone-body"></div>
 </div>
 
-<!-- FEEDBACK SHEET -->
-<div class="sheet" id="sheet-feedback">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-feedback')">✕</button>
-  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);margin-bottom:7px">Your Voice</div>
-  <div style="font-family:'Instrument Serif',serif;font-size:24px;margin-bottom:4px">Leave Feedback</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Help us make ShieldsMap better. Tell us what you think, what you need, or what we should add.</div>
-
-  <!-- STAR RATING -->
-  <div style="margin-bottom:16px">
-    <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">How would you rate ShieldsMap?</div>
-    <div style="display:flex;gap:8px" id="star-row">
-      <span class="star" onclick="rateStar(1)" style="font-size:32px;cursor:pointer;opacity:.3;transition:all .15s">⭐</span>
-      <span class="star" onclick="rateStar(2)" style="font-size:32px;cursor:pointer;opacity:.3;transition:all .15s">⭐</span>
-      <span class="star" onclick="rateStar(3)" style="font-size:32px;cursor:pointer;opacity:.3;transition:all .15s">⭐</span>
-      <span class="star" onclick="rateStar(4)" style="font-size:32px;cursor:pointer;opacity:.3;transition:all .15s">⭐</span>
-      <span class="star" onclick="rateStar(5)" style="font-size:32px;cursor:pointer;opacity:.3;transition:all .15s">⭐</span>
-    </div>
+<div class="sheet" id="sheet-signup" role="dialog" aria-modal="true" aria-label="Create account">
+  <div class="handle"></div>
+  <button class="sheet-x" aria-label="Close" onclick="closeSheets()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 class="serif">Join free</h2>
+  <div class="sub">Free forever. See full reports and warn other contractors.</div>
+  <div class="err" id="signup-err"></div>
+  <div class="two">
+    <div class="field"><label class="label" for="s-fname">First name</label><input class="input" id="s-fname" autocomplete="given-name"></div>
+    <div class="field"><label class="label" for="s-lname">Last name</label><input class="input" id="s-lname" autocomplete="family-name"></div>
   </div>
-
-  <div class="form-group">
-    <label class="form-label">Your Trade</label>
-    <select class="form-input" id="fb-trade">
-      <option value="">Select…</option>
-      <option>General Contractor</option><option>Electrician</option><option>Plumber</option>
-      <option>Landscaper</option><option>HVAC</option><option>Painter</option><option>Roofer</option><option>Other</option>
-    </select>
-  </div>
-
-  <div class="form-group">
-    <label class="form-label">What do you think? What would you add?</label>
-    <textarea class="form-input" id="fb-comment" style="height:100px;resize:none" placeholder="Tell us anything — what you love, what is missing, what you want next…"></textarea>
-  </div>
-
-  <div class="form-group">
-    <label class="form-label">Your name (optional)</label>
-    <input class="form-input" id="fb-name" placeholder="Carlos M. — Miami, FL">
-  </div>
-
-  <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px">
-    <button class="btn btn-ink btn-block" id="fb-btn" onclick="submitFeedback()">Send Feedback →</button>
-    <button class="btn btn-outline btn-block" onclick="closeSheet('sheet-feedback')">Cancel</button>
-  </div>
+  <div class="field"><label class="label" for="s-email">Email</label><input class="input" id="s-email" type="email" autocomplete="email" placeholder="you@email.com"></div>
+  <div class="field"><label class="label" for="s-trade">Your trade</label><select class="input" id="s-trade"></select></div>
+  <div class="field"><label class="label" for="s-pass">Password (6+ characters)</label><input class="input" id="s-pass" type="password" autocomplete="new-password"></div>
+  <button class="btn btn-ink" id="signup-btn" onclick="handleSignup()">Create free account</button>
+  <button class="btn btn-out" onclick="openSheet('sheet-login')">I already have an account</button>
 </div>
 
-<!-- ABOUT SHEET -->
-<div class="sheet" id="sheet-about">
-  <div class="sheet-handle"></div>
-  <button class="sheet-close" onclick="closeSheet('sheet-about')">✕</button>
-  <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted2);margin-bottom:8px">Our Mission</div>
-  <div style="font-family:'Instrument Serif',serif;font-size:26px;line-height:1.2;margin-bottom:16px">Built by a contractor.<br>For every contractor<br>left <em style="font-style:italic;color:var(--danger)">unpaid.</em></div>
-  <div style="font-size:13px;color:var(--muted);line-height:1.75">
+<div class="sheet" id="sheet-login" role="dialog" aria-modal="true" aria-label="Sign in">
+  <div class="handle"></div>
+  <button class="sheet-x" aria-label="Close" onclick="closeSheets()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 class="serif">Sign in</h2>
+  <div class="sub">Welcome back.</div>
+  <div class="err" id="login-err"></div>
+  <div class="field"><label class="label" for="l-email">Email</label><input class="input" id="l-email" type="email" autocomplete="email" placeholder="you@email.com"></div>
+  <div class="field"><label class="label" for="l-pass">Password</label><input class="input" id="l-pass" type="password" autocomplete="current-password"></div>
+  <button class="btn btn-ink" id="login-btn" onclick="handleLogin()">Sign in</button>
+  <button class="btn btn-out" onclick="openSheet('sheet-signup')">Create a free account</button>
+</div>
+
+<div class="sheet" id="sheet-feedback" role="dialog" aria-modal="true" aria-label="Leave feedback">
+  <div class="handle"></div>
+  <button class="sheet-x" aria-label="Close" onclick="closeSheets()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 class="serif">Leave feedback</h2>
+  <div class="sub">Tell us what you like, what's missing, or what we should add.</div>
+  <span class="label">Your rating</span>
+  <div class="stars" id="stars"></div>
+  <div class="field"><label class="label" for="fb-trade">Your trade</label><select class="input" id="fb-trade"></select></div>
+  <div class="field"><label class="label" for="fb-comment">Your thoughts</label><textarea class="input" id="fb-comment" placeholder="Anything at all…"></textarea></div>
+  <div class="field"><label class="label" for="fb-name">Your name (optional)</label><input class="input" id="fb-name"></div>
+  <button class="btn btn-ink" id="fb-btn" onclick="submitFeedback()">Send feedback</button>
+</div>
+
+<div class="sheet" id="sheet-about" role="dialog" aria-modal="true" aria-label="Why ShieldsMap">
+  <div class="handle"></div>
+  <button class="sheet-x" aria-label="Close" onclick="closeSheets()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <span class="label">Our mission</span>
+  <h2 class="serif" style="margin-bottom:14px">Built by a contractor. For every contractor left <em style="color:var(--red-t)">unpaid.</em></h2>
+  <div style="font-size:14px;color:var(--muted);line-height:1.7">
     <p style="margin-bottom:12px">Every day across the US, hardworking contractors complete jobs in good faith and never receive payment. They have no warning. No protection. No way to know it happened before them.</p>
-    <p style="margin-bottom:12px">ShieldsMap was created to change that. When a contractor experiences a payment dispute, they can report that property. The report is reviewed by our admin team before it goes live — ensuring accuracy and fairness.</p>
-    <p style="margin-bottom:20px">No contractor should lose their savings, their business, or their health because one client refused to honor an agreement.</p>
+    <p style="margin-bottom:12px">ShieldsMap was created to change that. When a contractor experiences a payment dispute, they can report that property. The report is reviewed by our admin team before it goes live, to keep it accurate and fair.</p>
+    <p style="margin-bottom:18px">No contractor should lose their savings, their business, or their health because one client refused to honor an agreement.</p>
   </div>
-  <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px;font-size:11px;color:var(--muted2);line-height:1.6">
-    <b style="display:block;margin-bottom:4px">Legal Notice</b>
+  <div style="background:var(--bg);border-radius:12px;padding:13px;font-size:12px;color:var(--muted);line-height:1.6">
+    <b style="display:block;margin-bottom:4px;color:var(--ink)">Legal notice</b>
     All reports reflect the personal experiences of verified contractor members. Every report is reviewed before publication. ShieldsMap operates under Section 230 of the Communications Decency Act.
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox" onclick="closeLightbox()"><img id="lightbox-img" alt="Report photo"><button aria-label="Close photo">✕</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- LOAD LEAFLET FIRST, THEN SUPABASE, THEN APP -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// ═══ SUPABASE CONFIG ═══
+// ═══ CONFIG ═══
 var SUPA_URL = 'https://uysgdhjbtstuwowtkmvi.supabase.co';
 var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5c2dkaGpidHN0dXdvd3RrbXZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzODgwODQsImV4cCI6MjA4OTk2NDA4NH0.THlq-dYcnO7CzHXKRk337zbGL46MDE0hlc4FcuaUYKU';
-var ADMIN_EMAIL = 'javierflmx@me.com';
+var ADMIN_ID = '16fa5946-27ce-4dd9-85e5-96c80ba15f60';
+var TRADES = ['General Contractor','Painter','Electrician','Plumber','HVAC','Roofer','Landscaper','Other'];
+var COLORS = {red:'#dc2626', yellow:'#d97706', green:'#16a34a'};
 
 // ═══ STATE ═══
-var currentUser = null;
-var currentProfile = null;
-var allReports = [];
-var leafMap = null;
-var mapMarkers = [];
-var selectedStatus = '';
-var supa = null;
+var supa = null, currentUser = null, currentProfile = null;
+var allReports = [], reportsLoaded = false, loadFailed = false;
+var leafMap = null, zones = [], activeFilter = null, myPos = null, searchMarker = null, meMarker = null;
+var rf = {step:1, status:'', trade:''}, gpsPos = null, selectedPhotos = [], selectedRating = 0, justSubmitted = false;
 
-// ═══ SAMPLE DATA ═══
-var sampleReports = [
-  {id:'s1',status:'red',address:'### NE 2nd Ave',full_address:'1123 NE 2nd Ave',city:'Miami, FL',trade:'Multiple Trades',loss_amount:500000,owner_name:'Social Media Influencer',comment:'Owes money to over 12 contractors. Losses exceed $500,000. Avoid at all costs.',report_count:12,lat:25.780,lng:-80.197},
-  {id:'s2',status:'red',address:'### Coral Way',full_address:'1842 Coral Way',city:'Miami, FL',trade:'General Contractor',loss_amount:12000,owner_name:'Robert H.',comment:'Refused payment after job completion. Became threatening.',report_count:4,lat:25.762,lng:-80.237},
-  {id:'s3',status:'red',address:'### Brickell Ave',full_address:'374 Brickell Ave',city:'Miami, FL',trade:'Electrician',loss_amount:8500,owner_name:'Unknown',comment:'Physical confrontation when contractor requested payment.',report_count:7,lat:25.768,lng:-80.192},
-  {id:'s4',status:'yellow',address:'### NW 5th St',full_address:'910 NW 5th St',city:'Miami, FL',trade:'Plumber',loss_amount:0,owner_name:'Sandra L.',comment:'Very slow to pay. Took 3 months. Paid in full eventually.',report_count:2,lat:25.774,lng:-80.218},
-  {id:'s5',status:'yellow',address:'### SW 24th Rd',full_address:'789 SW 24th Rd',city:'Miami, FL',trade:'Roofer',loss_amount:2200,owner_name:'D. Thompson',comment:'Disputed 20% of invoice. Settled after negotiation.',report_count:2,lat:25.756,lng:-80.232},
-  {id:'s6',status:'green',address:'2201 Flagler St',full_address:'2201 Flagler St',city:'Miami, FL',trade:'Landscaper',loss_amount:0,owner_name:'Mike R.',comment:'Outstanding client. Pays same day every time.',report_count:3,lat:25.771,lng:-80.210},
-  {id:'s7',status:'green',address:'505 SW 8th St',full_address:'505 SW 8th St',city:'Miami, FL',trade:'General Contractor',loss_amount:0,owner_name:'Patricia V.',comment:'Very professional. Always pays within 24 hours.',report_count:3,lat:25.765,lng:-80.207},
-  {id:'s8',status:'red',address:'### Collins Ave',full_address:'7200 Collins Ave',city:'Miami Beach, FL',trade:'Multiple',loss_amount:65000,owner_name:'T. Okafor',comment:'Eight contractors flagged this property. Major scammer.',report_count:8,lat:25.760,lng:-80.175},
-  {id:'s9',status:'green',address:'3300 Mary St',full_address:'3300 Mary St',city:'Miami, FL',trade:'HVAC',loss_amount:0,owner_name:'Chen Family',comment:'Wonderful family. Paid immediately and tipped generously.',report_count:1,lat:25.758,lng:-80.203},
-  {id:'s10',status:'yellow',address:'### SW 7th St',full_address:'2240 SW 7th St',city:'Miami, FL',trade:'Painter',loss_amount:1800,owner_name:'Anonymous',comment:'Disputes small amounts at end of every job.',report_count:3,lat:25.748,lng:-80.198},
-];
+// ═══ HELPERS ═══
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function money(n){ return '$' + Number(n||0).toLocaleString(); }
+function isAdmin(){ return !!(currentUser && currentUser.id === ADMIN_ID); }
+var toastTimer;
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('show'); }, 3000); }
+function showErr(el,msg){ el.textContent=msg; el.style.display='block'; }
+function hideErr(el){ el.style.display='none'; }
 
 // ═══ INIT ═══
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function(){
+  fillTrades();
+  renderStars();
+  renderProfile();
   initMap();
   loadSupabase();
 });
 
-// ═══ LOAD SUPABASE ASYNC ═══
-function loadSupabase() {
-  var script = document.createElement('script');
-  script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-  script.onload = function() {
-    try {
-      supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
-      checkSession();
-      loadReports();
-    } catch(e) {
-      console.log('Supabase init error:', e);
-      useSampleData();
-    }
-  };
-  script.onerror = function() {
-    console.log('Supabase failed to load, using sample data');
-    useSampleData();
-  };
-  document.head.appendChild(script);
+function fillTrades(){
+  ['s-trade','fb-trade'].forEach(function(id){
+    $(id).innerHTML='<option value="">Select…</option>'+TRADES.map(function(t){ return '<option>'+t+'</option>'; }).join('');
+  });
+  $('trade-pills').innerHTML=TRADES.map(function(t,i){ return '<button type="button" class="pill" data-i="'+i+'" onclick="pickTrade('+i+')">'+t+'</button>'; }).join('');
 }
 
-function useSampleData() {
-  allReports = sampleReports;
-  renderMap();
-  updateStats();
+function loadSupabase(){
+  var s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  s.onload=function(){
+    try { supa=window.supabase.createClient(SUPA_URL,SUPA_KEY); checkSession(); loadReports(); }
+    catch(e){ console.log('Supabase init error', e); setLoadFailed(); }
+  };
+  s.onerror=setLoadFailed;
+  document.head.appendChild(s);
 }
 
 // ═══ SESSION ═══
-async function checkSession() {
-  if(!supa) return;
+async function checkSession(){
   try {
-    var result = await supa.auth.getSession();
-    if(result.data && result.data.session) {
-      currentUser = result.data.session.user;
-      await loadProfile();
-      updateNav();
-    }
-  } catch(e) { console.log('Session error:', e); }
+    var r=await supa.auth.getSession();
+    if(r.data && r.data.session){ currentUser=r.data.session.user; await loadProfile(); }
+  } catch(e){ console.log('Session error', e); }
+  refreshAuthUI();
+}
+async function loadProfile(){
+  currentProfile=null;
+  if(!currentUser) return;
+  try { var r=await supa.from('profiles').select('*').eq('id', currentUser.id).maybeSingle(); if(r.data) currentProfile=r.data; } catch(e){}
+  if(!currentProfile){ var md=currentUser.user_metadata||{}; currentProfile={full_name:md.full_name||'', trade:md.trade||'', tier:'free'}; }
+}
+function refreshAuthUI(){
+  renderProfile();
+  if($('view-mine').classList.contains('open')) renderMine();
 }
 
-async function loadProfile() {
-  if(!currentUser || !supa) return;
-  if(currentUser.email === ADMIN_EMAIL) {
-    currentProfile = {full_name:'Javier Flores', trade:'General Contractor', tier:'premium', is_admin:true};
-    return;
-  }
+// ═══ REPORTS ═══
+async function loadReports(){
+  if(!supa){ setLoadFailed(); return; }
   try {
-    var result = await supa.from('profiles').select('*').eq('id', currentUser.id).single();
-    if(result.data) currentProfile = result.data;
-  } catch(e) { console.log('Profile error:', e); }
+    var r=await supa.from('reports').select('*').eq('is_approved', true).order('created_at', {ascending:false});
+    if(r.error) throw r.error;
+    allReports=r.data||[]; reportsLoaded=true; loadFailed=false;
+    renderMap(); updateCounts(); updateNear();
+  } catch(e){ console.log('Load error', e); setLoadFailed(); }
 }
-
-// ═══ LOAD REPORTS ═══
-async function loadReports() {
-  if(!supa) { useSampleData(); return; }
-  try {
-    var result = await supa.from('reports').select('*').eq('is_approved', true).order('created_at', {ascending:false});
-    if(result.error || !result.data || result.data.length === 0) {
-      useSampleData();
-    } else {
-      allReports = result.data;
-      renderMap();
-      updateStats();
-    }
-  } catch(e) {
-    useSampleData();
-  }
+function setLoadFailed(){
+  loadFailed=true;
+  $('near-t').textContent="Couldn't load reports";
+  $('near-s').textContent='Tap to try again';
 }
 
 // ═══ MAP ═══
-function initMap() {
-  if(typeof L === 'undefined') {
-    setTimeout(initMap, 200);
-    return;
-  }
-  var mapEl = document.getElementById('map');
-  if(!mapEl) return;
-
-  // Default center USA — will update to user location
-  leafMap = L.map('map', {
-    zoomControl: false,
-    scrollWheelZoom: true,
-    dragging: true,
-    touchZoom: true,
-    doubleClickZoom: false,
-    minZoom: 9,
-    maxZoom: 18
-  }).setView([37.0902, -95.7129], 5);
-
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© OpenStreetMap'
-  }).addTo(leafMap);
-
-  // Fix blank map on Safari
-  setTimeout(function() { if(leafMap) leafMap.invalidateSize(); }, 200);
-  setTimeout(function() { if(leafMap) leafMap.invalidateSize(); }, 500);
-  setTimeout(function() { if(leafMap) leafMap.invalidateSize(); }, 1500);
-
-  // Try to get user location
-  if(navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      function(pos) {
-        // Success — fly to user location
-        var lat = pos.coords.latitude;
-        var lng = pos.coords.longitude;
-        leafMap.flyTo([lat, lng], 12, {duration: 1.5});
-      },
-      function(err) {
-        // Denied or failed — stay on USA view
-        console.log('Location denied:', err.message);
-      },
-      { timeout: 8000, maximumAge: 300000 }
-    );
-  }
+function initMap(){
+  if(typeof L==='undefined'){ setTimeout(initMap,200); return; }
+  leafMap=L.map('map',{zoomControl:false, doubleClickZoom:false, minZoom:3, maxZoom:18}).setView([39.5,-98.35],4);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(leafMap);
+  [200,500,1500].forEach(function(t){ setTimeout(function(){ leafMap.invalidateSize(); }, t); });
+  window.addEventListener('resize', function(){ leafMap.invalidateSize(); });
+  locateMe(false);
 }
 
-function renderMap() {
-  if(!leafMap) { setTimeout(renderMap, 300); return; }
+function locateMe(manual){
+  if(!navigator.geolocation){ if(manual) toast('Location is not available on this device'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    myPos=[pos.coords.latitude, pos.coords.longitude];
+    if(meMarker) leafMap.removeLayer(meMarker);
+    meMarker=L.circleMarker(myPos,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(leafMap);
+    leafMap.flyTo(myPos, 12, {duration:1.2});
+    updateNear();
+  }, function(err){
+    console.log('Location denied', err.message);
+    if(manual) toast('Turn on location to center the map');
+  }, {timeout:8000, maximumAge:300000});
+}
 
-  // Clear old markers
-  mapMarkers.forEach(function(m) { leafMap.removeLayer(m); });
-  mapMarkers = [];
-
-  var colors = {red:'#dc2626', yellow:'#d97706', green:'#16a34a'};
-
-  allReports.forEach(function(r) {
-    var lat = parseFloat(r.lat);
-    var lng = parseFloat(r.lng);
+function renderMap(){
+  if(!leafMap){ setTimeout(renderMap,300); return; }
+  zones.forEach(function(z){ z.layers.forEach(function(l){ leafMap.removeLayer(l); }); });
+  zones=[];
+  allReports.forEach(function(r){
+    var lat=parseFloat(r.lat), lng=parseFloat(r.lng);
     if(!lat || !lng) return;
-
-    var col = colors[r.status] || colors.red;
-
-    // Outer glow - covers about 10-15 homes
-    var outer = L.circle([lat, lng], {
-      radius: 280, color: col, fillColor: col,
-      fillOpacity: 0.05, weight: 0, interactive: false
-    }).addTo(leafMap);
-
-    // Middle ring - covers about 6-8 homes
-    var mid = L.circle([lat, lng], {
-      radius: 180, color: col, fillColor: col,
-      fillOpacity: 0.10, weight: 0, interactive: false
-    }).addTo(leafMap);
-
-    // Inner clickable - covers about 3-5 homes
-    var inner = L.circle([lat, lng], {
-      radius: 90, color: col, fillColor: col,
-      fillOpacity: 0.22, weight: 2, opacity: 0.5
-    }).addTo(leafMap);
-
-    // Center dot - small, not pointing at exact house
-    var dot = L.circleMarker([lat, lng], {
-      radius: 5, color: '#fff', fillColor: col,
-      fillOpacity: 0.8, weight: 2
-    }).addTo(leafMap);
-
-    // Count badge if multiple reports
-    if(r.report_count > 1) {
-      var icon = L.divIcon({
-        html: '<div style="background:'+col+';color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)">'+r.report_count+'</div>',
-        className: '', iconSize: [18, 18], iconAnchor: [9, 9]
-      });
-      var badge = L.marker([lat + 0.0002, lng + 0.0003], {icon: icon, interactive: false}).addTo(leafMap);
-      mapMarkers.push(badge);
+    var col=COLORS[r.status]||COLORS.red;
+    var layers=[
+      L.circle([lat,lng],{radius:280,color:col,fillColor:col,fillOpacity:.05,weight:0,interactive:false}),
+      L.circle([lat,lng],{radius:180,color:col,fillColor:col,fillOpacity:.10,weight:0,interactive:false}),
+      L.circle([lat,lng],{radius:90,color:col,fillColor:col,fillOpacity:.22,weight:2,opacity:.5}),
+      L.circleMarker([lat,lng],{radius:7,color:'#fff',fillColor:col,fillOpacity:.95,weight:3})
+    ];
+    var n=Number(r.report_count)||1;
+    if(n>1){
+      layers.push(L.marker([lat+0.0002,lng+0.0003],{interactive:false,icon:L.divIcon({className:'',iconSize:[20,20],iconAnchor:[10,10],
+        html:'<div style="background:'+col+';color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 10px DM Sans,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)">'+n+'</div>'})}));
     }
+    layers.forEach(function(l){ l.addTo(leafMap); });
+    layers[2].on('click',function(){ openZone(r); });
+    layers[3].on('click',function(){ openZone(r); });
+    zones.push({r:r, status:r.status, lat:lat, lng:lng, layers:layers});
+  });
+  applyFilter();
+}
 
-    inner.on('click', function() { openPinSheet(r); });
-    dot.on('click', function() { openPinSheet(r); });
-
-    mapMarkers.push(outer, mid, inner, dot);
+function updateCounts(){
+  ['red','yellow','green'].forEach(function(s){ $('c-'+s).textContent=allReports.filter(function(x){ return x.status===s; }).length; });
+}
+function filterMap(s){
+  activeFilter = activeFilter===s ? null : s;
+  ['red','yellow','green'].forEach(function(x){ $('fc-'+x).classList.toggle('on', activeFilter===x); });
+  applyFilter();
+}
+function applyFilter(){
+  zones.forEach(function(z){
+    var dim=activeFilter && z.status!==activeFilter;
+    z.layers.forEach(function(l,i){
+      if(l.setStyle){
+        var base=[.05,.10,.22,.95][i];
+        l.setStyle(dim ? {fillOpacity:.02, opacity:.1} : {fillOpacity: activeFilter ? Math.min(base*2,.95) : base, opacity: i===2 ? .5 : 1});
+      } else if(l.setOpacity){ l.setOpacity(dim ? .15 : 1); }
+    });
   });
 }
 
-var activeFilter = null;
-
-function updateStats() {
-  var r = allReports.filter(function(x){return x.status==='red'}).length;
-  var y = allReports.filter(function(x){return x.status==='yellow'}).length;
-  var g = allReports.filter(function(x){return x.status==='green'}).length;
-  document.getElementById('bs-r').textContent = r + ' Danger';
-  document.getElementById('bs-y').textContent = y + ' Caution';
-  document.getElementById('bs-g').textContent = g + ' Safe';
+// ═══ NEAR CARD ═══
+function distKm(a,b){ return L.latLng(a[0],a[1]).distanceTo(L.latLng(b[0],b[1]))/1000; }
+function nearbyZones(c,km){
+  return zones.filter(function(z){ return distKm(c,[z.lat,z.lng])<=km; })
+              .sort(function(a,b){ return distKm(c,[a.lat,a.lng])-distKm(c,[b.lat,b.lng]); });
 }
-
-function filterMap(status) {
-  // Toggle — tap same button to reset
-  if(activeFilter === status) {
-    activeFilter = null;
-    // Reset all buttons
-    document.getElementById('fb-r').className = 'fbar-btn';
-    document.getElementById('fb-y').className = 'fbar-btn';
-    document.getElementById('fb-g').className = 'fbar-btn';
-    // Restore all circles to normal opacity
-    applyFilterToMap(null);
+function areaName(r){ return r.city ? String(r.city).split(',')[0]+' area' : 'Reported area'; }
+function updateNear(){
+  if(loadFailed || !reportsLoaded) return;
+  var ic=$('near-ic'); ic.className='near-ic';
+  if(!myPos){
+    $('near-t').textContent=zones.length+' zone'+(zones.length===1?'':'s')+' on the map';
+    $('near-s').textContent='Search an address, or tap a circle';
     return;
   }
-
-  activeFilter = status;
-
-  // Update button styles
-  document.getElementById('fb-r').className = 'fbar-btn' + (status==='red' ? ' active-r' : '');
-  document.getElementById('fb-y').className = 'fbar-btn' + (status==='yellow' ? ' active-y' : '');
-  document.getElementById('fb-g').className = 'fbar-btn' + (status==='green' ? ' active-g' : '');
-
-  applyFilterToMap(status);
-}
-
-function applyFilterToMap(status) {
-  if(!leafMap) return;
-
-  // Go through all map layers
-  leafMap.eachLayer(function(layer) {
-    // Only affect circles (not tile layer)
-    if(layer instanceof L.Circle || layer instanceof L.CircleMarker) {
-      var layerColor = layer.options.fillColor;
-      var isRed = layerColor === '#dc2626';
-      var isYellow = layerColor === '#d97706';
-      var isGreen = layerColor === '#16a34a';
-
-      if(!status) {
-        // No filter — restore all
-        layer.setStyle({fillOpacity: layer._origOpacity || layer.options.fillOpacity, opacity: layer._origStroke || layer.options.opacity || 1});
-      } else {
-        var matches = (status==='red' && isRed) ||
-                      (status==='yellow' && isYellow) ||
-                      (status==='green' && isGreen);
-
-        if(matches) {
-          // Highlighted — full opacity + pulse effect
-          if(!layer._origOpacity) layer._origOpacity = layer.options.fillOpacity;
-          layer.setStyle({fillOpacity: Math.min((layer._origOpacity || 0.2) * 2.5, 0.9), opacity: 1});
-        } else {
-          // Faded out
-          if(!layer._origOpacity) layer._origOpacity = layer.options.fillOpacity;
-          layer.setStyle({fillOpacity: 0.02, opacity: 0.1});
-        }
-      }
-    }
-  });
-}
-
-// ═══ PIN SHEET ═══
-function openPinSheet(r) {
-  var isAuth = !!currentUser;
-  var labels = {red:'🚨 DANGER — Avoid this area', yellow:'⚠️ CAUTION — Be careful here', green:'✅ SAFE — Good client area'};
-  var subs = {red:'A contractor reported a serious payment issue in this zone.', yellow:'A contractor reported a payment concern in this zone.', green:'Contractors report great experiences in this zone.'};
-  var cls = r.status[0];
-
-  var html = '<div class="pin-tag '+cls+'">'+labels[r.status]+'</div>';
-
-  // Show AREA only — never exact address on map
-  var cityName = r.city ? r.city.split(',')[0] : 'Unknown area';
-  html += '<div class="pin-addr">'+cityName+' area</div>';
-  html += '<div class="pin-meta" style="margin-bottom:10px">'+subs[r.status]+'</div>';
-
-  html += '<div class="pin-chips">';
-  html += '<span class="chip">📋 '+r.report_count+' report'+(r.report_count>1?'s':'')+'</span>';
-  html += '<span class="chip">🔧 '+r.trade+'</span>';
-  if(isAuth && r.loss_amount > 0) html += '<span class="chip loss">💸 $'+Number(r.loss_amount).toLocaleString()+' lost</span>';
-  if(!isAuth && r.loss_amount > 0) html += '<span class="chip" style="color:var(--muted2)">💸 🔒 Join to see amount</span>';
-  html += '</div>';
-
-  // Protected zone notice
-  html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px">';
-  html += '<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted2);margin-bottom:4px">🔒 Protected Zone</div>';
-  html += '<div style="font-size:12px;color:var(--muted);line-height:1.55">The exact address is only shown to verified members. The circle on the map shows the approximate area where the incident was reported.</div>';
-  html += '</div>';
-
-  if(isAuth) {
-    html += '<div class="pin-comment" style="margin-bottom:12px">'+r.comment+'</div>';
-    html += '<div class="pin-actions">';
-    html += '<button class="btn btn-ink btn-block" onclick="closeSheet(\'sheet-pin\')">Close</button>';
-    html += '</div>';
+  var near=nearbyZones(myPos,16);
+  var danger=near.filter(function(z){ return z.status==='red'; });
+  if(danger.length){
+    ic.className='near-ic r';
+    $('near-t').textContent=danger.length+' danger zone'+(danger.length===1?'':'s')+' near you';
+    var z=danger[0];
+    $('near-s').textContent=areaName(z.r)+' · '+(distKm(myPos,[z.lat,z.lng])*0.621).toFixed(1)+' mi · Tap to see';
   } else {
-    html += '<div class="pin-comment" style="filter:blur(5px);user-select:none;margin-bottom:12px">'+r.comment+'</div>';
-    html += '<div class="pin-actions">';
-    html += '<button class="btn btn-ink btn-block" onclick="closeSheet(\'sheet-pin\');openSheet(\'sheet-signup\')">🛡️ Join Free — See Full Report</button>';
-    html += '<button class="btn btn-outline btn-block" onclick="closeSheet(\'sheet-pin\')">Close</button>';
-    html += '</div>';
+    ic.className='near-ic g';
+    $('near-t').textContent='No danger zones near you';
+    $('near-s').textContent=near.length ? near.length+' other report'+(near.length===1?'':'s')+' within 10 mi' : 'Nothing reported within 10 mi yet';
   }
-
-  document.getElementById('pin-content').innerHTML = html;
-  openSheet('sheet-pin');
-
-  if(leafMap) leafMap.panTo([parseFloat(r.lat), parseFloat(r.lng)], {animate:true, duration:0.5});
+}
+function nearTap(){
+  if(loadFailed){ $('near-t').textContent='Loading reports…'; loadReports(); return; }
+  if(myPos){
+    var near=nearbyZones(myPos,16);
+    var pick=near.filter(function(z){ return z.status==='red'; })[0] || near[0];
+    if(pick){ openZone(pick.r); return; }
+  }
+  $('q').focus();
 }
 
-// ═══ AUTH ═══
-async function handleSignup() {
-  if(!supa) { showToast('⚠️ Connection error. Try again.'); return; }
-  var fname = document.getElementById('s-fname').value.trim();
-  var lname = document.getElementById('s-lname').value.trim();
-  var email = document.getElementById('s-email').value.trim();
-  var trade = document.getElementById('s-trade').value;
-  var pass = document.getElementById('s-pass').value;
-  var err = document.getElementById('signup-err');
-  err.style.display = 'none';
-
-  if(!fname||!email||!pass){ showFormErr(err,'Please fill in all fields.'); return; }
-  if(pass.length < 6){ showFormErr(err,'Password must be at least 6 characters.'); return; }
-
-  var btn = document.getElementById('signup-btn');
-  btn.textContent = 'Creating…'; btn.disabled = true;
-
+// ═══ SEARCH ═══
+async function searchAddress(e){
+  e.preventDefault();
+  var q=$('q').value.trim();
+  if(!q) return;
+  $('q').blur();
+  toast('Looking up the address…');
   try {
-    var result = await supa.auth.signUp({
-      email: email, password: pass,
-      options: { data: { full_name: fname+' '+lname, trade: trade } }
-    });
-    btn.textContent = 'Create Free Account →'; btn.disabled = false;
+    var res=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q='+encodeURIComponent(q));
+    var js=await res.json();
+    if(!js || !js.length){ toast("Couldn't find that address"); return; }
+    var p=[parseFloat(js[0].lat), parseFloat(js[0].lon)];
+    if(searchMarker) leafMap.removeLayer(searchMarker);
+    searchMarker=L.circleMarker(p,{radius:9,color:'#fff',weight:3,fillColor:'#0d0d0d',fillOpacity:1,interactive:false}).addTo(leafMap);
+    leafMap.flyTo(p,15,{duration:1});
+    var near=nearbyZones(p,0.4);
+    if(near.length) setTimeout(function(){ openZone(near[0].r); }, 900);
+    else toast('No reports near this address yet');
+  } catch(err){ toast('Search failed. Check your connection.'); }
+}
 
-    if(result.error){ showFormErr(err, result.error.message); return; }
-
-    currentUser = result.data.user;
-    currentProfile = { full_name: fname+' '+lname, trade: trade, tier: 'free' };
-
-    // Save profile
-    if(supa && currentUser) {
-      try {
-        await supa.from('profiles').upsert({
-          id: currentUser.id, full_name: fname+' '+lname, trade: trade, tier: 'free'
-        });
-      } catch(e) {}
+// ═══ ZONE SHEET ═══
+var LABEL={red:'Danger zone', yellow:'Caution zone', green:'Safe zone'};
+var SUB={red:'A contractor reported a serious payment problem here.', yellow:'A contractor reported a payment concern here.', green:'Contractors report a great experience here.'};
+function openZone(r){
+  var m=!!currentUser, st=LABEL[r.status] ? r.status : 'red', cls=st[0], n=Number(r.report_count)||1;
+  var h='<span class="kicker '+cls+'">'+LABEL[st]+'</span>';
+  h+='<h2 class="serif">'+esc(areaName(r))+'</h2><div class="sub">'+SUB[st]+'</div>';
+  h+='<div class="stats"><div class="stat"><b>'+n+'</b><small>report'+(n>1?'s':'')+'</small></div>';
+  if(Number(r.loss_amount)>0) h+= m ? '<div class="stat" style="background:var(--red-bg)"><b style="color:var(--red-t)">'+money(r.loss_amount)+'</b><small>lost</small></div>'
+                                    : '<div class="stat"><b style="font-size:14px">Members only</b><small>amount lost</small></div>';
+  else h+='<div class="stat"><b>$0</b><small>lost</small></div>';
+  h+='<div class="stat"><b style="font-size:14px">'+esc(r.trade||'—')+'</b><small>trade</small></div></div>';
+  if(m){
+    h+='<div class="story">'+esc(r.comment||'')+'</div>';
+    var photos=(Array.isArray(r.photo_urls)?r.photo_urls:[]).filter(function(u){ return /^https:\/\//.test(u); });
+    if(photos.length){
+      h+='<span class="label">Proof photos</span><div class="pgrid">';
+      photos.forEach(function(u){ h+='<button aria-label="Open photo" data-src="'+esc(u)+'" onclick="openLightbox(this.dataset.src)"><img src="'+esc(u)+'" alt="" loading="lazy"></button>'; });
+      h+='</div>';
     }
-
-    closeSheet('sheet-signup');
-    updateNav();
-    showToast('✅ Welcome to ShieldsMap, '+fname+'!');
-  } catch(e) {
-    btn.textContent = 'Create Free Account →'; btn.disabled = false;
-    showFormErr(err, 'Error: '+e.message);
-  }
-}
-
-async function handleLogin() {
-  if(!supa) { showToast('⚠️ Connection error. Try again.'); return; }
-  var email = document.getElementById('l-email').value.trim();
-  var pass = document.getElementById('l-pass').value;
-  var err = document.getElementById('login-err');
-  err.style.display = 'none';
-
-  if(!email||!pass){ showFormErr(err,'Please enter email and password.'); return; }
-
-  var btn = document.getElementById('login-btn');
-  btn.textContent = 'Signing in…'; btn.disabled = true;
-
-  try {
-    var result = await supa.auth.signInWithPassword({email: email, password: pass});
-    btn.textContent = 'Sign In →'; btn.disabled = false;
-
-    if(result.error){ showFormErr(err, result.error.message); return; }
-
-    currentUser = result.data.user;
-    await loadProfile();
-    closeSheet('sheet-login');
-    updateNav();
-    showToast('✅ Welcome back!');
-  } catch(e) {
-    btn.textContent = 'Sign In →'; btn.disabled = false;
-    showFormErr(err, 'Error: '+e.message);
-  }
-}
-
-async function handleSignout() {
-  if(supa) await supa.auth.signOut();
-  currentUser = null; currentProfile = null;
-  updateNav();
-  showToast('Signed out.');
-}
-
-function updateNav() {
-  var navRight = document.getElementById('navRight');
-  var bottomAction = document.getElementById('bottomAction');
-  if(currentUser) {
-    var isPrem = currentProfile && currentProfile.tier === 'premium';
-    var name = currentProfile ? (currentProfile.full_name||'').split(' ')[0] : currentUser.email.split('@')[0];
-    navRight.innerHTML = '<div class="user-chip"><div class="tier-dot '+(isPrem?'premium':'free')+'"></div>'+name+'</div>'+
-      '<button class="btn btn-outline btn-sm" onclick="handleSignout()">Out</button>';
-    bottomAction.innerHTML = '<button class="btn btn-ink btn-sm" onclick="openSheet(\'sheet-report\')">📍 Report</button>';
   } else {
-    navRight.innerHTML = '<button class="btn btn-outline btn-sm" onclick="openSheet(\'sheet-login\')">Sign In</button>'+
-      '<button class="btn btn-ink btn-sm" onclick="openSheet(\'sheet-signup\')">Join Free</button>';
-    bottomAction.innerHTML = '<button class="btn btn-ink btn-sm" onclick="openSheet(\'sheet-signup\')">🛡️ Join Free</button>';
+    h+='<div class="story" style="color:var(--muted)">Join free to read what happened and see the proof photos.</div>';
   }
+  h+='<div class="lock"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>The circle shows the area, never the exact house.</div>';
+  h+= m ? '<button class="btn btn-ink" onclick="startReport()">I had trouble here too</button>'
+        : '<button class="btn btn-ink" onclick="openSheet(\'sheet-signup\')">Join free to see the full report</button>';
+  $('zone-body').innerHTML=h;
+  openSheet('sheet-zone');
+  leafMap.panTo([parseFloat(r.lat), parseFloat(r.lng)], {animate:true, duration:.5});
 }
 
-// ═══ REPORT ═══
-function checkAndReport() {
-  if(!currentUser) { openSheet('sheet-signup'); return; }
-  openSheet('sheet-report');
+// ═══ TABS ═══
+function goTab(name){
+  ['map','mine','profile'].forEach(function(t){ $('tab-'+t).classList.toggle('on', t===name); });
+  $('view-mine').classList.toggle('open', name==='mine');
+  $('view-profile').classList.toggle('open', name==='profile');
+  var onMap=name==='map';
+  $('top').style.display=onMap?'':'none';
+  $('near').style.display=onMap?'':'none';
+  closeSheets();
+  if(name==='mine') renderMine();
+  if(name==='profile') renderProfile();
+  if(onMap && leafMap) setTimeout(function(){ leafMap.invalidateSize(); }, 50);
 }
 
-function pickSt(s, el) {
-  selectedStatus = s;
-  document.querySelectorAll('.sp').forEach(function(x){x.classList.remove('sel')});
-  el.classList.add('sel');
-}
-
-async function handleReport() {
-  if(!currentUser) { openSheet('sheet-signup'); return; }
-  if(!supa) { showToast('⚠️ Connection error.'); return; }
-
-  var addr = document.getElementById('r-addr').value.trim();
-  var city = document.getElementById('r-city').value.trim();
-  var trade = document.getElementById('r-trade').value;
-  var loss = parseInt(document.getElementById('r-loss').value)||0;
-  var owner = document.getElementById('r-owner').value.trim();
-  var comment = document.getElementById('r-comment').value.trim();
-  var err = document.getElementById('report-err');
-  err.style.display = 'none';
-
-  if(!addr||!city||!trade||!selectedStatus||!comment){
-    showFormErr(err,'Please fill in all required fields.'); return;
+async function renderMine(){
+  var list=$('mine-list');
+  $('mine-banner').innerHTML = justSubmitted ? '<div class="banner"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><div><div style="font-weight:700">Report sent</div><div style="font-size:13px;opacity:.85">It goes live once it\'s reviewed.</div></div></div>' : '';
+  if(!currentUser){
+    list.innerHTML='<div class="empty">Sign in to see the reports you sent.</div><button class="btn btn-ink" onclick="openSheet(\'sheet-login\')">Sign in</button><button class="btn btn-out" onclick="openSheet(\'sheet-signup\')">Join free</button>';
+    return;
   }
-
-  var btn = document.getElementById('report-btn');
-  btn.textContent = 'Submitting…'; btn.disabled = true;
-
-  // Geocode address to GPS coordinates
-  var lat = null, lng = null;
-  var zip = document.getElementById('r-zip') ? document.getElementById('r-zip').value.trim() : '';
+  if(!supa){ list.innerHTML='<div class="empty">Connecting…</div>'; return; }
+  list.innerHTML='<div class="empty">Loading…</div>';
   try {
-    showToast('📍 Finding exact location…');
-    
-    // Build the most complete query possible
-    var fullAddr = addr + ', ' + city + (zip ? ' ' + zip : '') + ', USA';
-    var geoUrl = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q=' + encodeURIComponent(fullAddr);
-    
-    var geoRes = await fetch(geoUrl);
-    var geoJson = await geoRes.json();
-    
-    if(geoJson && geoJson.length > 0) {
-      lat = parseFloat(geoJson[0].lat);
-      lng = parseFloat(geoJson[0].lon);
-      showToast('📍 Location found!');
-    } else if(zip) {
-      // Try with just street and zip
-      var zipQuery = addr + ', ' + zip + ', USA';
-      var geoRes2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(zipQuery));
-      var geoJson2 = await geoRes2.json();
-      if(geoJson2 && geoJson2.length > 0) {
-        lat = parseFloat(geoJson2[0].lat);
-        lng = parseFloat(geoJson2[0].lon);
-        showToast('📍 Location found!');
-      }
-    }
-    
-    if(!lat || !lng) {
-      showToast('⚠️ Could not find exact location — report saved, admin will fix');
-    }
-  } catch(e) {
-    console.log('Geocode error:', e);
-    showToast('⚠️ Location lookup failed — report saved anyway');
-  }
+    var r=await supa.from('reports').select('id,address,city,status,is_approved,created_at').eq('user_id', currentUser.id).order('created_at',{ascending:false});
+    if(r.error) throw r.error;
+    var rows=r.data||[];
+    if(!rows.length){ list.innerHTML='<div class="empty">You haven\'t sent any reports yet.</div><button class="btn btn-ink" onclick="startReport()">Report a property</button>'; return; }
+    list.innerHTML=rows.map(function(x){
+      var d=new Date(x.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      return '<div class="rcard"><span class="d" style="background:'+(COLORS[x.status]||COLORS.red)+'"></span><div style="flex:1;min-width:0"><div class="t">'+esc(x.address||'Report')+'</div><div class="s">'+esc(String(x.city||'').split(',')[0])+' · '+d+'</div></div>'+
+             (x.is_approved ? '<span class="tag live">Live</span>' : '<span class="tag rev">In review</span>')+'</div>';
+    }).join('');
+  } catch(e){ list.innerHTML='<div class="empty">Couldn\'t load your reports. Try again in a moment.</div>'; }
+}
 
-  try {
-    // First insert report to get ID
-    var insertResult = await supa.from('reports').insert({
-      user_id: currentUser.id,
-      address: addr, full_address: addr+', '+city+(zip?' '+zip:''),
-      city: city, owner_name: owner, trade: trade,
-      status: selectedStatus, comment: comment,
-      loss_amount: loss, lat: lat, lng: lng,
-      is_approved: false, report_count: 1,
-      photo_urls: []
-    }).select('id').single();
-
-    // Upload photos if any
-    if(insertResult.data && selectedPhotos.length > 0) {
-      showToast('📸 Uploading photos…');
-      var photoUrls = await uploadPhotos(insertResult.data.id);
-      if(photoUrls.length > 0) {
-        await supa.from('reports').update({photo_urls: photoUrls}).eq('id', insertResult.data.id);
-      }
-    }
-
-    var result = insertResult;
-
-    btn.textContent = 'Submit for Review →'; btn.disabled = false;
-
-    if(result.error){ showFormErr(err, result.error.message); return; }
-
-    closeSheet('sheet-report');
-    showToast('✅ Report submitted! Admin will review shortly.');
-
-    // Clear form
-    ['r-addr','r-city','r-zip','r-owner','r-loss','r-comment'].forEach(function(id){
-      var el = document.getElementById(id);
-      if(el) el.value = '';
-    });
-    selectedPhotos = [];
-    var preview = document.getElementById('photo-preview');
-    if(preview) preview.innerHTML = '';
-    var photoInput = document.getElementById('photo-input');
-    if(photoInput) photoInput.value = '';
-    document.getElementById('r-trade').value = '';
-    selectedStatus = '';
-    document.querySelectorAll('.sp').forEach(function(s){s.classList.remove('sel')});
-
-  } catch(e) {
-    btn.textContent = 'Submit for Review →'; btn.disabled = false;
-    showFormErr(err, 'Error: '+e.message);
+function renderProfile(){
+  var top=$('profile-top'), list=$('profile-list');
+  var common='<button class="row" onclick="openSheet(\'sheet-feedback\')">Leave feedback<span>Rate us</span></button>'+
+             '<button class="row" onclick="openSheet(\'sheet-about\')">Why ShieldsMap<span>Mission and legal</span></button>';
+  if(currentUser){
+    var name=(currentProfile && currentProfile.full_name) || currentUser.email.split('@')[0];
+    var prem=currentProfile && currentProfile.tier==='premium';
+    top.innerHTML='<div class="rcard" style="margin:0"><div style="width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0">'+esc(name.charAt(0).toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="t">'+esc(name)+'</div><div class="s">'+esc((currentProfile&&currentProfile.trade)||'Contractor')+' · '+(prem?'Premium':'Free')+' member</div></div></div>';
+    list.innerHTML=common+(isAdmin()?'<a class="row" href="/admin.html">Review reports<span>Admin</span></a>':'')+
+      '<button class="row" onclick="handleSignout()">Sign out<span>'+esc(currentUser.email)+'</span></button>';
+  } else {
+    top.innerHTML='<div style="font-size:15px;color:var(--muted);margin-bottom:12px;line-height:1.45">Join free to read full reports and warn other contractors.</div><button class="btn btn-ink" onclick="openSheet(\'sheet-signup\')">Join free</button><button class="btn btn-out" onclick="openSheet(\'sheet-login\')">Sign in</button>';
+    list.innerHTML=common;
   }
 }
 
 // ═══ SHEETS ═══
-function openSheet(id) {
-  document.getElementById('sheet-bg').classList.add('open');
-  document.getElementById(id).classList.add('open');
+function openSheet(id){ document.querySelectorAll('.sheet.open').forEach(function(s){ s.classList.remove('open'); }); $('sheet-bg').classList.add('open'); $(id).classList.add('open'); }
+function closeSheets(){ document.querySelectorAll('.sheet.open').forEach(function(s){ s.classList.remove('open'); }); $('sheet-bg').classList.remove('open'); }
+function openLightbox(src){ $('lightbox-img').src=src; $('lightbox').classList.add('open'); }
+function closeLightbox(){ $('lightbox').classList.remove('open'); }
+
+// ═══ AUTH ═══
+async function handleSignup(){
+  var err=$('signup-err'); hideErr(err);
+  if(!supa){ showErr(err,'Connection error. Try again.'); return; }
+  var fname=$('s-fname').value.trim(), lname=$('s-lname').value.trim(), email=$('s-email').value.trim(), trade=$('s-trade').value, pass=$('s-pass').value;
+  if(!fname||!email||!pass){ showErr(err,'Please fill in your name, email and password.'); return; }
+  if(pass.length<6){ showErr(err,'Password must be at least 6 characters.'); return; }
+  var btn=$('signup-btn'); btn.textContent='Creating…'; btn.disabled=true;
+  try {
+    var full=(fname+' '+lname).trim();
+    var r=await supa.auth.signUp({email:email, password:pass, options:{data:{full_name:full, trade:trade}}});
+    if(r.error){ showErr(err, r.error.message); return; }
+    currentUser=r.data.user;
+    currentProfile={full_name:full, trade:trade, tier:'free'};
+    try { await supa.from('profiles').upsert({id:currentUser.id, full_name:full, trade:trade, tier:'free'}); } catch(e){}
+    closeSheets(); refreshAuthUI();
+    toast('Welcome to ShieldsMap, '+fname+'!');
+  } catch(e){ showErr(err,'Error: '+e.message); }
+  finally { btn.textContent='Create free account'; btn.disabled=false; }
 }
-function closeSheet(id) {
-  document.getElementById(id).classList.remove('open');
-  var anyOpen = document.querySelectorAll('.sheet.open').length > 0;
-  if(!anyOpen) document.getElementById('sheet-bg').classList.remove('open');
+async function handleLogin(){
+  var err=$('login-err'); hideErr(err);
+  if(!supa){ showErr(err,'Connection error. Try again.'); return; }
+  var email=$('l-email').value.trim(), pass=$('l-pass').value;
+  if(!email||!pass){ showErr(err,'Please enter your email and password.'); return; }
+  var btn=$('login-btn'); btn.textContent='Signing in…'; btn.disabled=true;
+  try {
+    var r=await supa.auth.signInWithPassword({email:email, password:pass});
+    if(r.error){ showErr(err, r.error.message); return; }
+    currentUser=r.data.user; await loadProfile();
+    closeSheets(); refreshAuthUI();
+    toast('Welcome back!');
+  } catch(e){ showErr(err,'Error: '+e.message); }
+  finally { btn.textContent='Sign in'; btn.disabled=false; }
 }
-function closeAllSheets() {
-  document.querySelectorAll('.sheet.open').forEach(function(s){s.classList.remove('open')});
-  document.getElementById('sheet-bg').classList.remove('open');
-}
-function switchSheet(from, to) {
-  closeSheet(from);
-  openSheet(to);
-}
-
-// ═══ HELPERS ═══
-function showFormErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
-
-// ═══ FEEDBACK ═══
-var selectedRating = 0;
-
-function rateStar(n) {
-  selectedRating = n;
-  var stars = document.querySelectorAll('.star');
-  stars.forEach(function(s, i) {
-    s.style.opacity = i < n ? '1' : '0.3';
-  });
+async function handleSignout(){
+  if(supa) await supa.auth.signOut();
+  currentUser=null; currentProfile=null; justSubmitted=false;
+  refreshAuthUI(); toast('Signed out');
 }
 
-async function submitFeedback() {
-  var comment = document.getElementById('fb-comment').value.trim();
-  var trade = document.getElementById('fb-trade').value;
-  var name = document.getElementById('fb-name').value.trim();
+// ═══ REPORT FLOW ═══
+function startReport(){
+  closeSheets();
+  if(!currentUser){ openSheet('sheet-signup'); toast('Join free to send a report'); return; }
+  rfGo(1);
+  $('view-report').classList.add('open');
+}
+function rfGo(n){
+  rf.step=n; hideErr($('rf-err'));
+  [1,2,3].forEach(function(i){ $('step'+i).classList.toggle('on', i===n); $('p'+i).classList.toggle('on', i<=n); });
+  $('rf-n').textContent=n+' of 3';
+  $('rf-next').textContent = n===3 ? 'Send for review' : (n===1 ? 'Next' : 'Next: story and photos');
+  if(n===2) $('rf-where').textContent=$('r-addr').value.trim()+', '+$('r-city').value.trim();
+  $('rf-body').scrollTop=0;
+}
+function rfBack(){ if(rf.step>1) rfGo(rf.step-1); else $('view-report').classList.remove('open'); }
+function rfNext(){
+  var err=$('rf-err');
+  if(rf.step===1){
+    if(!$('r-addr').value.trim() || !$('r-city').value.trim()){ showErr(err,'Add the street address and city.'); return; }
+    rfGo(2);
+  } else if(rf.step===2){
+    if(!rf.status){ showErr(err,'Pick Danger, Caution or Safe.'); return; }
+    if(!rf.trade){ showErr(err,'Pick your trade.'); return; }
+    rfGo(3);
+  } else submitReport();
+}
+function pickSt(s){ rf.status=s; document.querySelectorAll('.st').forEach(function(b){ b.classList.toggle('sel', b.dataset.st===s); }); }
+function pickTrade(i){ rf.trade=TRADES[i]; document.querySelectorAll('.pill').forEach(function(b){ b.classList.toggle('sel', Number(b.dataset.i)===i); }); }
 
-  if(!comment) { showToast('⚠️ Please write something first.'); return; }
-  if(!selectedRating) { showToast('⚠️ Please select a star rating.'); return; }
-
-  var btn = document.getElementById('fb-btn');
-  btn.textContent = 'Sending…'; btn.disabled = true;
-
-  // Save to Supabase feedback table if available
-  if(supa) {
+function useMyLocation(){
+  if(!navigator.geolocation){ toast('Location is not available on this device'); return; }
+  $('loc-label').textContent='Finding you…';
+  navigator.geolocation.getCurrentPosition(async function(pos){
+    var lat=pos.coords.latitude, lng=pos.coords.longitude;
     try {
-      await supa.from('feedback').insert({
-        rating: selectedRating,
-        comment: comment,
-        trade: trade,
-        name: name || 'Anonymous',
-        created_at: new Date().toISOString()
-      });
-    } catch(e) {
-      // Table might not exist yet — just show success anyway
-      console.log('Feedback save:', e);
-    }
+      var res=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat='+lat+'&lon='+lng);
+      var js=await res.json(), a=js.address||{};
+      $('r-addr').value=[a.house_number, a.road].filter(Boolean).join(' ');
+      var city=a.city||a.town||a.village||a.hamlet||a.county||'';
+      $('r-city').value=[city, a.state].filter(Boolean).join(', ');
+      $('r-zip').value=(a.postcode||'').slice(0,5);
+      gpsPos=[lat,lng];
+      $('loc-label').textContent='Got it. Check the address below.';
+    } catch(e){ $('loc-label').textContent="Couldn't get the address. Type it below."; }
+  }, function(){ $('loc-label').textContent='Location is off. Type the address below.'; }, {enableHighAccuracy:true, timeout:10000});
+}
+
+async function geocode(addr, city, zip){
+  var tries=[addr+', '+city+(zip?' '+zip:'')+', USA'];
+  if(zip) tries.push(addr+', '+zip+', USA');
+  for(var i=0;i<tries.length;i++){
+    try {
+      var res=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q='+encodeURIComponent(tries[i]));
+      var js=await res.json();
+      if(js && js.length) return [parseFloat(js[0].lat), parseFloat(js[0].lon)];
+    } catch(e){}
   }
+  return null;
+}
 
-  btn.textContent = 'Send Feedback →'; btn.disabled = false;
-
-  // Reset form
-  selectedRating = 0;
-  document.querySelectorAll('.star').forEach(function(s){ s.style.opacity = '0.3'; });
-  document.getElementById('fb-comment').value = '';
-  document.getElementById('fb-trade').value = '';
-  document.getElementById('fb-name').value = '';
-
-  closeSheet('sheet-feedback');
-  showToast('⭐ Thank you! Your feedback means everything to us.');
+async function submitReport(){
+  var err=$('rf-err'); hideErr(err);
+  var comment=$('r-comment').value.trim();
+  if(!comment){ showErr(err,'Tell us what happened.'); return; }
+  if(!supa || !currentUser){ showErr(err,'Please sign in again.'); return; }
+  var addr=$('r-addr').value.trim(), city=$('r-city').value.trim(), zip=$('r-zip').value.trim();
+  var btn=$('rf-next'); btn.disabled=true; btn.textContent='Sending…';
+  try {
+    var pos=gpsPos || await geocode(addr, city, zip);
+    var ins=await supa.from('reports').insert({
+      user_id:currentUser.id, address:addr, full_address:addr+', '+city+(zip?' '+zip:''),
+      city:city, owner_name:$('r-owner').value.trim(), trade:rf.trade, status:rf.status, comment:comment,
+      loss_amount:parseInt($('r-loss').value,10)||0, lat:pos?pos[0]:null, lng:pos?pos[1]:null,
+      is_approved:false, report_count:1, photo_urls:[]
+    }).select('id').single();
+    if(ins.error) throw ins.error;
+    if(selectedPhotos.length){
+      btn.textContent='Uploading photos…';
+      var urls=await uploadPhotos(ins.data.id);
+      if(urls.length) await supa.from('reports').update({photo_urls:urls}).eq('id', ins.data.id);
+    }
+    resetReport();
+    $('view-report').classList.remove('open');
+    justSubmitted=true;
+    goTab('mine');
+    if(!pos) toast("Sent. We couldn't place it on the map, admin will fix it.");
+  } catch(e){ showErr(err,'Error: '+(e.message||e)); }
+  finally { btn.disabled=false; if(rf.step===3) btn.textContent='Send for review'; }
+}
+function resetReport(){
+  ['r-addr','r-city','r-zip','r-owner','r-loss','r-comment'].forEach(function(id){ $(id).value=''; });
+  rf={step:1,status:'',trade:''}; gpsPos=null; selectedPhotos=[]; renderThumbs();
+  document.querySelectorAll('.st,.pill').forEach(function(b){ b.classList.remove('sel'); });
+  $('loc-label').textContent="I'm there now, use my location";
 }
 
 // ═══ PHOTOS ═══
-var selectedPhotos = [];
-
-function handlePhotoSelect(input) {
-  var files = Array.from(input.files).slice(0, 5);
-  selectedPhotos = files;
-  var preview = document.getElementById('photo-preview');
-  preview.innerHTML = '';
-  files.forEach(function(file, i) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      var div = document.createElement('div');
-      div.className = 'photo-thumb';
-      div.innerHTML = '<img src="'+e.target.result+'"><button class="photo-thumb-del" onclick="removePhoto('+i+')">✕</button>';
-      preview.appendChild(div);
-    };
-    reader.readAsDataURL(file);
+function addPhotos(input){
+  var files=Array.from(input.files||[]);
+  var before=selectedPhotos.length;
+  selectedPhotos=selectedPhotos.concat(files).slice(0,5);
+  input.value='';
+  renderThumbs();
+  if(before+files.length>5) toast('Up to 5 photos');
+}
+function removePhoto(i){ selectedPhotos.splice(i,1); renderThumbs(); }
+function renderThumbs(){
+  var box=$('thumbs');
+  box.querySelectorAll('img').forEach(function(img){ URL.revokeObjectURL(img.src); });
+  box.innerHTML='';
+  selectedPhotos.forEach(function(f,i){
+    var d=document.createElement('div'); d.className='thumb';
+    var img=document.createElement('img'); img.src=URL.createObjectURL(f); img.alt='';
+    var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Remove photo'); b.textContent='✕';
+    b.onclick=function(){ removePhoto(i); };
+    d.appendChild(img); d.appendChild(b); box.appendChild(d);
   });
 }
-
-function removePhoto(i) {
-  selectedPhotos.splice(i, 1);
-  // Rebuild preview
-  var input = document.getElementById('photo-input');
-  handlePhotoSelect({files: selectedPhotos});
-}
-
-async function uploadPhotos(reportId) {
-  if(!selectedPhotos.length || !supa) return [];
-  var urls = [];
-  for(var i = 0; i < selectedPhotos.length; i++) {
-    var file = selectedPhotos[i];
-    var ext = file.name.split('.').pop() || 'jpg';
-    var path = 'reports/' + reportId + '/' + Date.now() + '_' + i + '.' + ext;
+async function uploadPhotos(reportId){
+  var urls=[];
+  for(var i=0;i<selectedPhotos.length;i++){
+    var f=selectedPhotos[i];
+    var ext=((f.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    var path='reports/'+reportId+'/'+Date.now()+'_'+i+'.'+ext;
     try {
-      var result = await supa.storage.from('report-photos').upload(path, file, {
-        cacheControl: '3600', upsert: false
-      });
-      if(!result.error) {
-        var urlResult = supa.storage.from('report-photos').getPublicUrl(path);
-        if(urlResult.data) urls.push(urlResult.data.publicUrl);
-      }
-    } catch(e) { console.log('Photo upload error:', e); }
+      var r=await supa.storage.from('report-photos').upload(path, f, {cacheControl:'3600', upsert:false});
+      if(!r.error){ var u=supa.storage.from('report-photos').getPublicUrl(path); if(u.data) urls.push(u.data.publicUrl); }
+    } catch(e){ console.log('Photo upload error', e); }
   }
   return urls;
 }
 
-function openLightbox(src) {
-  document.getElementById('lightbox-img').src = src;
-  document.getElementById('photo-lightbox').classList.add('open');
+// ═══ FEEDBACK ═══
+function renderStars(){
+  var h='';
+  for(var i=1;i<=5;i++) h+='<button type="button" aria-label="'+i+' star'+(i>1?'s':'')+'" onclick="rateStar('+i+')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="'+(i<=selectedRating?'#f59e0b':'#e5e7eb')+'"/></svg></button>';
+  $('stars').innerHTML=h;
 }
-
-function closeLightbox() {
-  document.getElementById('photo-lightbox').classList.remove('open');
-}
-
-var toastTimer;
-function showToast(msg) {
-  var t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3000);
+function rateStar(n){ selectedRating=n; renderStars(); }
+async function submitFeedback(){
+  var comment=$('fb-comment').value.trim();
+  if(!selectedRating){ toast('Pick a star rating first'); return; }
+  if(!comment){ toast('Write a few words first'); return; }
+  var btn=$('fb-btn'); btn.disabled=true; btn.textContent='Sending…';
+  if(supa){
+    try { await supa.from('feedback').insert({rating:selectedRating, comment:comment, trade:$('fb-trade').value, name:$('fb-name').value.trim()||'Anonymous', created_at:new Date().toISOString()}); }
+    catch(e){ console.log('Feedback save', e); }
+  }
+  btn.disabled=false; btn.textContent='Send feedback';
+  selectedRating=0; renderStars(); $('fb-comment').value=''; $('fb-trade').value=''; $('fb-name').value='';
+  closeSheets(); toast('Thank you! Your feedback means a lot.');
 }
 </script>
 </body>
