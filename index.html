@@ -263,7 +263,7 @@ textarea.input{height:120px;padding:12px 13px;resize:none;line-height:1.45}
       <span class="label">Proof photos (optional)</span>
       <button class="photo-add" type="button" onclick="document.getElementById('photo-input').click()">
         <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        Add photos<small>Invoices, texts, work done. Up to 5.</small>
+        Add photos<small>Invoices, texts, work done. Up to 5. Cover your own name and phone number first.</small>
       </button>
       <input type="file" id="photo-input" accept="image/*" multiple class="sr" onchange="addPhotos(this)">
       <div class="thumbs" id="thumbs"></div>
@@ -807,17 +807,31 @@ function renderThumbs(){
     d.appendChild(img); d.appendChild(b); box.appendChild(d);
   });
 }
+// Re-draw each photo so the upload carries no GPS location, phone model or other hidden data.
+async function cleanPhoto(f){
+  var src;
+  try { src=await createImageBitmap(f, {imageOrientation:'from-image'}); }
+  catch(e){
+    src=await new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=rej; im.src=URL.createObjectURL(f); });
+  }
+  var w=src.width||src.naturalWidth, h=src.height||src.naturalHeight, max=2000, k=Math.min(1, max/Math.max(w,h));
+  var c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  if(src.close) src.close();
+  return await new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('encode')); }, 'image/jpeg', 0.85); });
+}
 async function uploadPhotos(reportId){
-  var urls=[];
+  var urls=[], skipped=0;
   for(var i=0;i<selectedPhotos.length;i++){
-    var f=selectedPhotos[i];
-    var ext=((f.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-    var path='reports/'+reportId+'/'+Date.now()+'_'+i+'.'+ext;
+    var f;
+    try { f=await cleanPhoto(selectedPhotos[i]); } catch(e){ skipped++; continue; }
+    var path='reports/'+reportId+'/'+Date.now()+'_'+i+'.jpg';
     try {
-      var r=await supa.storage.from('report-photos').upload(path, f, {cacheControl:'3600', upsert:false});
+      var r=await supa.storage.from('report-photos').upload(path, f, {cacheControl:'3600', upsert:false, contentType:'image/jpeg'});
       if(!r.error){ var u=supa.storage.from('report-photos').getPublicUrl(path); if(u.data) urls.push(u.data.publicUrl); }
     } catch(e){ console.log('Photo upload error', e); }
   }
+  if(skipped) toast(skipped+' photo'+(skipped>1?'s':'')+' could not be read and was left out.');
   return urls;
 }
 
