@@ -416,7 +416,12 @@ function refreshAuthUI(){
 async function loadReports(){
   if(!supa){ setLoadFailed(); return; }
   try {
-    var r=await supa.from('reports').select('*').eq('is_approved', true).order('created_at', {ascending:false});
+    // map_reports() returns only the area: no owner, street address, story or poster
+    var r=await supa.rpc('map_reports');
+    if(r.error){
+      console.log('map_reports not ready, using old list', r.error.message);
+      r=await supa.from('reports').select('id,created_at,city,trade,status,is_resolved,report_count,loss_amount,lat,lng').eq('is_approved', true).order('created_at', {ascending:false});
+    }
     if(r.error) throw r.error;
     allReports=r.data||[]; reportsLoaded=true; loadFailed=false;
     renderMap(); updateCounts(); updateNear();
@@ -566,18 +571,13 @@ function openZone(r){
   var h='<span class="kicker '+cls+'">'+LABEL[st]+'</span>';
   h+='<h2 class="serif">'+esc(areaName(r))+'</h2><div class="sub">'+SUB[st]+'</div>';
   h+='<div class="stats"><div class="stat"><b>'+n+'</b><small>report'+(n>1?'s':'')+'</small></div>';
-  if(Number(r.loss_amount)>0) h+= m ? '<div class="stat" style="background:var(--red-bg)"><b style="color:var(--red-t)">'+money(r.loss_amount)+'</b><small>lost</small></div>'
-                                    : '<div class="stat"><b style="font-size:14px">Members only</b><small>amount lost</small></div>';
+  var hasLoss = (r.has_loss != null) ? !!r.has_loss : Number(r.loss_amount)>0;
+  if(hasLoss) h+= m ? '<div class="stat" style="background:var(--red-bg)" id="zone-loss"><b style="color:var(--red-t)">…</b><small>lost</small></div>'
+                    : '<div class="stat"><b style="font-size:14px">Members only</b><small>amount lost</small></div>';
   else h+='<div class="stat"><b>$0</b><small>lost</small></div>';
   h+='<div class="stat"><b style="font-size:14px">'+esc(r.trade||'—')+'</b><small>trade</small></div></div>';
   if(m){
-    h+='<div class="story">'+esc(r.comment||'')+'</div>';
-    var photos=(Array.isArray(r.photo_urls)?r.photo_urls:[]).filter(function(u){ return /^https:\/\//.test(u); });
-    if(photos.length){
-      h+='<span class="label">Proof photos</span><div class="pgrid">';
-      photos.forEach(function(u){ h+='<button aria-label="Open photo" data-src="'+esc(u)+'" onclick="openLightbox(this.dataset.src)"><img src="'+esc(u)+'" alt="" loading="lazy"></button>'; });
-      h+='</div>';
-    }
+    h+='<div id="zone-details"><div class="story" style="color:var(--muted)">Loading the report…</div></div>';
   } else {
     h+='<div class="story" style="color:var(--muted)">Join free to read what happened and see the proof photos.</div>';
   }
@@ -586,7 +586,31 @@ function openZone(r){
         : '<button class="btn btn-ink" onclick="openSheet(\'sheet-signup\')">Join free to see the full report</button>';
   $('zone-body').innerHTML=h;
   openSheet('sheet-zone');
+  if(m) loadZoneDetails(r.id);
   leafMap.panTo([parseFloat(r.lat), parseFloat(r.lng)], {animate:true, duration:.5});
+}
+
+// Members get the story, amount and photos of one live report from report_details()
+async function loadZoneDetails(id){
+  var box=$('zone-details'); if(!box || !supa) return;
+  try {
+    var r=await supa.rpc('report_details', {p_id:id});
+    if(r.error) throw r.error;
+    var d=(r.data||[])[0];
+    if(!d){ box.innerHTML='<div class="story" style="color:var(--muted)">This report is no longer available.</div>'; return; }
+    var lossEl=$('zone-loss'); if(lossEl) lossEl.querySelector('b').textContent=money(d.loss_amount);
+    var h='<div class="story">'+esc(d.comment||'')+'</div>';
+    var photos=(Array.isArray(d.photo_urls)?d.photo_urls:[]).filter(function(u){ return /^https:\/\//.test(u); });
+    if(photos.length){
+      h+='<span class="label">Proof photos</span><div class="pgrid">';
+      photos.forEach(function(u){ h+='<button aria-label="Open photo" data-src="'+esc(u)+'" onclick="openLightbox(this.dataset.src)"><img src="'+esc(u)+'" alt="" loading="lazy"></button>'; });
+      h+='</div>';
+    }
+    box.innerHTML=h;
+  } catch(e){
+    console.log('Details error', e);
+    box.innerHTML='<div class="story" style="color:var(--muted)">Couldn\'t load the full report. Try again in a moment.</div>';
+  }
 }
 
 // ═══ TABS ═══
