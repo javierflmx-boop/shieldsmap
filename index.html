@@ -245,9 +245,9 @@ textarea.input{height:120px;padding:12px 13px;resize:none;line-height:1.45}
     <div class="rf-step" id="step2">
       <div class="rf-sub" id="rf-where" style="margin-bottom:4px"></div>
       <h2 class="serif" style="margin-bottom:16px">How did it go?</h2>
-      <button class="st r" type="button" data-st="red" onclick="pickSt('red')"><span class="d"></span><span><b>Danger</b><small>Didn't pay, or it got ugly</small></span></button>
-      <button class="st y" type="button" data-st="yellow" onclick="pickSt('yellow')"><span class="d"></span><span><b>Caution</b><small>Paid late or argued the bill</small></span></button>
-      <button class="st g" type="button" data-st="green" onclick="pickSt('green')"><span class="d"></span><span><b>Safe</b><small>Great client, paid on time</small></span></button>
+      <button class="st r" type="button" data-st="red" onclick="pickSt('red')"><span class="d"></span><span><b>Danger</b><small>Didn't pay, or kept the money</small></span></button>
+      <button class="st y" type="button" data-st="yellow" onclick="pickSt('yellow')"><span class="d"></span><span><b>Caution</b><small>Some complaints, like paying late</small></span></button>
+      <button class="st g" type="button" data-st="green" onclick="pickSt('green')"><span class="d"></span><span><b>Safe</b><small>Good customer, paid on time</small></span></button>
       <span class="label" style="margin-top:8px">Your trade</span>
       <div class="pills" id="trade-pills"></div>
       <div class="two">
@@ -565,7 +565,7 @@ async function searchAddress(e){
 
 // ═══ ZONE SHEET ═══
 var LABEL={red:'Danger zone', yellow:'Caution zone', green:'Safe zone'};
-var SUB={red:'A contractor reported a serious payment problem here.', yellow:'A contractor reported a payment concern here.', green:'Contractors report a great experience here.'};
+var SUB={red:'A contractor reported not being paid, or losing money, here.', yellow:'A contractor reported some complaints here.', green:'Contractors report a good customer here.'};
 function openZone(r){
   var m=!!currentUser, st=LABEL[r.status] ? r.status : 'red', cls=st[0], n=Number(r.report_count)||1;
   var h='<span class="kicker '+cls+'">'+LABEL[st]+'</span>';
