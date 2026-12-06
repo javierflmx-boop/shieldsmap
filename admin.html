@@ -153,7 +153,7 @@ async function loadReports(){
   document.getElementById('tab-pending').innerHTML='<div class="empty"><div class="empty-icon">⏳</div><div class="empty-title">Loading reports…</div></div>';
   var r=await supa.from('reports').select('*').order('created_at',{ascending:false});
   if(r.error){
-    document.getElementById('tab-pending').innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Error</div><p style="font-size:12px;color:#9ca3af">'+r.error.message+'</p></div>';
+    document.getElementById('tab-pending').innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Error</div><p style="font-size:12px;color:#9ca3af">'+esc(r.error.message)+'</p></div>';
     return;
   }
   allReports=r.data||[];
@@ -176,28 +176,31 @@ function updateStats(){
   document.getElementById('navBadge').style.background=p>0?'rgba(220,38,38,.4)':'rgba(255,255,255,.15)';
 }
 
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+// ids go inside onclick='...': allow only uuid characters
+function safeId(v){ return String(v == null ? '' : v).replace(/[^0-9a-fA-F-]/g, ''); }
 function card(r,approved){
   var sl={red:'DANGER',yellow:'CAUTION',green:'SAFE'};
   var d=new Date(r.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  return '<div class="card" id="rc-'+r.id+'">'+
+  return '<div class="card" id="rc-'+safeId(r.id)+'">'+
     '<div class="card-head">'+
-      '<div class="card-status '+(approved?r.status:'pending')+'">'+(approved?(sl[r.status]||r.status.toUpperCase()):'PENDING REVIEW')+'</div>'+
-      '<div class="card-addr">'+(r.full_address||r.address||'No address')+', '+(r.city||'')+'</div>'+
-      '<div class="card-meta">'+d+' · '+(r.trade||'Unknown trade')+'</div>'+
+      '<div class="card-status '+esc(approved?r.status:'pending')+'">'+(approved?esc(sl[r.status]||String(r.status||'').toUpperCase()):'PENDING REVIEW')+'</div>'+
+      '<div class="card-addr">'+esc(r.full_address||r.address||'No address')+', '+esc(r.city||'')+'</div>'+
+      '<div class="card-meta">'+esc(d)+' · '+esc(r.trade||'Unknown trade')+'</div>'+
     '</div>'+
     '<div class="card-body">'+
-      '<div class="card-comment">'+(r.comment||'No comment provided')+'</div>'+
+      '<div class="card-comment">'+esc(r.comment||'No comment provided')+'</div>'+
       '<div class="card-chips">'+
-        (r.owner_name?'<span class="chip">Owner: '+r.owner_name+'</span>':'')+
+        (r.owner_name?'<span class="chip">Owner: '+esc(r.owner_name)+'</span>':'')+
         (r.loss_amount>0?'<span class="chip loss">Lost: $'+Number(r.loss_amount).toLocaleString()+'</span>':'')+
         '<span class="chip">'+(r.lat?'GPS OK':'No GPS')+'</span>'+
       '</div>'+
     '</div>'+
     '<div class="card-actions">'+
       (!approved
-        ?'<button class="btn btn-green" onclick="approve(\''+r.id+'\')">Approve</button>'+
-          '<button class="btn btn-red" onclick="reject(\''+r.id+'\')">Reject</button>'
-        :'<button class="btn btn-gray" onclick="remove(\''+r.id+'\')">Remove from map</button>'
+        ?'<button class="btn btn-green" onclick="approve(\''+safeId(r.id)+'\')">Approve</button>'+
+          '<button class="btn btn-red" onclick="reject(\''+safeId(r.id)+'\')">Reject</button>'
+        :'<button class="btn btn-gray" onclick="remove(\''+safeId(r.id)+'\')">Remove from map</button>'
       )+
     '</div>'+
   '</div>';
@@ -224,9 +227,9 @@ function renderUsers(){
   el.innerHTML=allUsers.map(function(u){
     return '<div class="user-card">'+
       '<div class="user-emoji">'+(em[u.trade]||'👤')+'</div>'+
-      '<div class="user-info"><div class="user-name">'+(u.full_name||'Unknown')+'</div><div class="user-trade">'+(u.trade||'No trade')+'</div></div>'+
-      '<div><div class="user-tier '+(u.tier||'free')+'">'+(u.tier||'free')+'</div>'+
-      (u.tier!=='premium'?'<button class="btn btn-gray" style="margin-top:5px;padding:4px 10px;font-size:10px;width:100%" onclick="makePremium(\''+u.id+'\')">Premium</button>':'')+
+      '<div class="user-info"><div class="user-name">'+esc(u.full_name||'Unknown')+'</div><div class="user-trade">'+esc(u.trade||'No trade')+'</div></div>'+
+      '<div><div class="user-tier '+esc(u.tier||'free')+'">'+esc(u.tier||'free')+'</div>'+
+      (u.tier!=='premium'?'<button class="btn btn-gray" style="margin-top:5px;padding:4px 10px;font-size:10px;width:100%" onclick="makePremium(\''+safeId(u.id)+'\')">Premium</button>':'')+
       '</div></div>';
   }).join('');
 }
