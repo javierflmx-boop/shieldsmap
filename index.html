@@ -349,6 +349,9 @@ var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 var ADMIN_ID = '16fa5946-27ce-4dd9-85e5-96c80ba15f60';
 var TRADES = ['General Contractor','Painter','Electrician','Plumber','HVAC','Roofer','Landscaper','Other'];
 var COLORS = {red:'#dc2626', yellow:'#d97706', green:'#16a34a'};
+// The database moves each pin to a ~440 m grid, so the real spot is at most ~300 m
+// from the drawn center anywhere in the US. 400 m keeps the house inside the circle.
+var ZONE_RADIUS = 400, ZONE_FILL = .32, ZONE_LINE = .25;
 
 // ═══ STATE ═══
 var supa = null, currentUser = null, currentProfile = null;
@@ -465,20 +468,18 @@ function renderMap(){
     var lat=parseFloat(r.lat), lng=parseFloat(r.lng);
     if(!lat || !lng) return;
     var col=COLORS[r.status]||COLORS.red;
+    // One neighborhood circle, like a Ring alert: the real house is always inside it,
+    // but the center is not the house (the pin is moved up to ~300 m server-side).
     var layers=[
-      L.circle([lat,lng],{radius:280,color:col,fillColor:col,fillOpacity:.05,weight:0,interactive:false}),
-      L.circle([lat,lng],{radius:180,color:col,fillColor:col,fillOpacity:.10,weight:0,interactive:false}),
-      L.circle([lat,lng],{radius:90,color:col,fillColor:col,fillOpacity:.22,weight:2,opacity:.5}),
-      L.circleMarker([lat,lng],{radius:7,color:'#fff',fillColor:col,fillOpacity:.95,weight:3})
+      L.circle([lat,lng],{radius:ZONE_RADIUS,color:col,fillColor:col,fillOpacity:ZONE_FILL,weight:1,opacity:ZONE_LINE})
     ];
     var n=Number(r.report_count)||1;
     if(n>1){
-      layers.push(L.marker([lat+0.0002,lng+0.0003],{interactive:false,icon:L.divIcon({className:'',iconSize:[20,20],iconAnchor:[10,10],
+      layers.push(L.marker([lat,lng],{interactive:false,icon:L.divIcon({className:'',iconSize:[20,20],iconAnchor:[10,10],
         html:'<div style="background:'+col+';color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 10px DM Sans,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)">'+n+'</div>'})}));
     }
     layers.forEach(function(l){ l.addTo(leafMap); });
-    layers[2].on('click',function(){ openZone(r); });
-    layers[3].on('click',function(){ openZone(r); });
+    layers[0].on('click',function(){ openZone(r); });
     zones.push({r:r, status:r.status, lat:lat, lng:lng, layers:layers});
   });
   applyFilter();
@@ -497,8 +498,7 @@ function applyFilter(){
     var dim=activeFilter && z.status!==activeFilter;
     z.layers.forEach(function(l,i){
       if(l.setStyle){
-        var base=[.05,.10,.22,.95][i];
-        l.setStyle(dim ? {fillOpacity:.02, opacity:.1} : {fillOpacity: activeFilter ? Math.min(base*2,.95) : base, opacity: i===2 ? .5 : 1});
+        l.setStyle(dim ? {fillOpacity:.03, opacity:.15} : {fillOpacity: activeFilter ? ZONE_FILL*1.6 : ZONE_FILL, opacity: ZONE_LINE});
       } else if(l.setOpacity){ l.setOpacity(dim ? .15 : 1); }
     });
   });
@@ -557,7 +557,7 @@ async function searchAddress(e){
     if(searchMarker) leafMap.removeLayer(searchMarker);
     searchMarker=L.circleMarker(p,{radius:9,color:'#fff',weight:3,fillColor:'#0d0d0d',fillOpacity:1,interactive:false}).addTo(leafMap);
     leafMap.flyTo(p,15,{duration:1});
-    var near=nearbyZones(p,0.4);
+    var near=nearbyZones(p,ZONE_RADIUS/1000);
     if(near.length) setTimeout(function(){ openZone(near[0].r); }, 900);
     else toast('No reports near this address yet');
   } catch(err){ toast('Search failed. Check your connection.'); }
