@@ -349,9 +349,9 @@ var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 var ADMIN_ID = '16fa5946-27ce-4dd9-85e5-96c80ba15f60';
 var TRADES = ['General Contractor','Painter','Electrician','Plumber','HVAC','Roofer','Landscaper','Other'];
 var COLORS = {red:'#dc2626', yellow:'#d97706', green:'#16a34a'};
-// The database moves each pin to a ~440 m grid, so the real spot is at most ~300 m
-// from the drawn center anywhere in the US. 400 m keeps the house inside the circle.
-var ZONE_RADIUS = 400, ZONE_FILL = .32, ZONE_LINE = .25;
+// The database moves each pin to a ~220 m grid, so the real spot is at most ~150 m
+// from the drawn center anywhere in the US. 200 m keeps the house inside the circle.
+var ZONE_RADIUS = 200, ZONE_FILL = .32, ZONE_LINE = .25;
 
 // ═══ STATE ═══
 var supa = null, currentUser = null, currentProfile = null;
@@ -469,7 +469,7 @@ function renderMap(){
     if(!lat || !lng) return;
     var col=COLORS[r.status]||COLORS.red;
     // One neighborhood circle, like a Ring alert: the real house is always inside it,
-    // but the center is not the house (the pin is moved up to ~300 m server-side).
+    // but the center is not the house (the pin is moved up to ~150 m server-side).
     var layers=[
       L.circle([lat,lng],{radius:ZONE_RADIUS,color:col,fillColor:col,fillOpacity:ZONE_FILL,weight:1,opacity:ZONE_LINE})
     ];
